@@ -1585,10 +1585,15 @@ function goalHtml(entry, hide, under) {
     '<div class="ghead">' + tileHtml(g.clinics, iconName(g), "lg") + '<h1 class="gtitle">' + esc(titleOf(g)) + "</h1></div>" +
     '<p class="gmeta">' + clinicTags(g) + "</p>";
   if (isShelved(g)) h += '<p class="banner">這個目標收起來了。要拿回來，按右上角「設定」。</p>';
-  else if (isComplete(g)) h += '<p class="banner ok">全部做完了，這個目標在「完成」裡。要拿回來，按右上角「設定」。</p>';
+  else if (isComplete(g)) h += '<p class="banner ok">全部做完了，這個目標在「完成」裡。要拿回來，把下面「這個目標做完了」撥回來。</p>';
   h += '<p class="gprog">' + (list.length ? "做完 <b>" + doneCount + "</b> 個，一共 " + list.length + " 個節點" : "還沒有節點") + "</p>";
   h += rangeHtml("goal");
   h += '<label class="lab" for="gnote">備註</label><textarea class="inp area" id="gnote" data-key="gnote" rows="2" placeholder="想記的事（可以不寫）" data-field="' + esc(fk) + '">' + esc(fieldValue(fk)) + "</textarea>" + fieldStatusHtml(fk);
+  /* 目標做完了的開關(榮軒 2026-12-09:「把這個按鈕放到上一層備註下面」):撥開=剩下的節點一次全標做完 */
+  if (!isShelved(g)) {
+    var gDone = isComplete(g);
+    h += '<button class="switch' + (gDone ? " on" : "") + '" type="button" role="switch" aria-checked="' + (gDone ? "true" : "false") + '" data-act="goal-done" data-id="' + esc(g.id) + '" data-key="gsw"><span>這個目標做完了</span><span class="sw"><i></i></span></button>';
+  }
   h += '<h2 class="sec">節點</h2>';
   if (!list.length) h += '<p class="none">還沒有節點。在下面打一個名稱，按「加」。</p>';
   h += '<div class="nodes">';
@@ -2156,6 +2161,31 @@ var actions = {
     var all = isComplete(V[e.id]);
     toast(now ? (all ? "全部做完了，這個目標移到「完成」。" : quote(n.name) + "做完了。") : quote(n.name) + "改回還沒做完。",
       { id: e.id, patch: nodePatch(e.key, was), what: "復原：" + quote(n.name) + (was.done ? "做完了" : "改回還沒做完") });
+  },
+  "goal-done": function (el) {
+    var id = el.getAttribute("data-id"), g = V[id];
+    if (!g || isShelved(g)) return;
+    flushFields();
+    var list = nodesOf(g);
+    if (!list.length) { toast("這個目標還沒有節點。先在下面加一個節點，再撥這個開關。"); return; }
+    if (isComplete(g)) {
+      /* 撥回來:跟設定裡的「拿回來」一樣,把最後一個節點改回還沒做完 */
+      var last = list[list.length - 1];
+      write(g.id, nodePatch(last.key, { done: false, doneAt: "", doneBy: "" }), "把目標拿回來：" + quote(last.name) + "改回還沒做完");
+      computeView();
+      toast("拿回來了，" + quote(last.name) + "改回還沒做完。",
+        { id: g.id, patch: nodePatch(last.key, { done: true, doneAt: last.doneAt || "", doneBy: last.doneBy || "" }), what: "復原：" + quote(last.name) + "做完了" });
+      return;
+    }
+    var at = twNow().at, patch = { nodes: {} }, undo = { nodes: {} };
+    list.forEach(function (n) {
+      if (n.done) return;
+      patch.nodes[n.key] = { done: true, doneAt: at, doneBy: state.me };
+      undo.nodes[n.key] = { done: false, doneAt: "", doneBy: "" };
+    });
+    write(g.id, patch, "整個目標做完了（" + Object.keys(patch.nodes).length + " 個節點一起標做完）");
+    computeView();
+    toast("全部做完了，這個目標移到「完成」。", { id: g.id, patch: undo, what: "復原：整個目標改回還沒做完" });
   },
   /* --- 開始日、結束日的月曆 --- */
   "cal-open": function (el) {

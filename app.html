@@ -252,7 +252,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 <div id="login">
   <div class="logo">兩</div>
   <h1>治療師後台</h1>
-  <p>九辰＋佐升 · 請輸入兩家後台密碼</p>
+  <p>九辰＋佐升 · 輸入一次密碼，兩家一起登入</p>
   <div id="loginRows"></div>
   <button id="loginBtn">登入</button>
   <div id="loginErr"></div>
@@ -348,10 +348,39 @@ function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('on');c
 function authErr(e){ // 判斷是否 session 失效
   const m=(e&&(e.message||e.code||''))+''; return /JWT|token|permission|401|expired|not authenticated/i.test(m);
 }
-async function guard(promise){ // 包住查詢，session 失效就導回登入
-  const r=await promise;
-  if(r.error&&authErr(r.error)){ toast('登入已過期，請重新登入'); await doLogout(); throw r.error; }
-  return r;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// 臨時通行證(1小時)過期 → 先用長期換證卡自動續,不要直接踢出去。
+// 回傳 'ok' 續上了 / 'dead' 換證卡真的失效(要重登) / 'net' 網路不穩(先別登出)
+async function renewAll(){
+  let result='ok';
+  for(const c of CKEYS){
+    let r='net';
+    for(let i=0;i<3;i++){
+      try{
+        const {data,error}=await SB[c].auth.refreshSession();
+        if(!error&&data&&data.session){ r='ok'; break; }
+        const st=error&&error.status, m=((error&&error.message)||'')+'';
+        if(!data?.session&&!error){ r='dead'; break; }                       // 根本沒有登入資料
+        if((st>=400&&st<500&&st!==429)||/refresh token|session.*missing|not found/i.test(m)){ r='dead'; break; }
+      }catch(e){}
+      await sleep(800*(i+1));                                               // 剛從背景醒來網路還沒好 → 等一下再試
+    }
+    if(r==='dead') return 'dead';
+    if(r==='net') result='net';
+  }
+  return result;
+}
+let _renewing=null;
+async function guard(q){ // 包住查詢；通行證過期先自動續、再查一次，真的失效才導回登入
+  let r=await q;
+  for(let i=0;i<3&&r.error&&/issued at future/i.test(r.error.message||'');i++){ await sleep(2000); r=await q; } // 伺服器時鐘偏差:等一下再查,別登出
+  if(!(r.error&&authErr(r.error))) return r;
+  if(/issued at future/i.test(r.error.message||'')){ toast('伺服器忙碌，稍後再試'); throw r.error; }
+  _renewing=_renewing||renewAll().finally(()=>{ setTimeout(()=>{_renewing=null;},3000); });
+  const st=await _renewing;
+  if(st==='ok'){ r=await q; if(!(r.error&&authErr(r.error))) return r; }    // 查詢物件可以重新送出
+  if(st==='net'){ toast('網路不穩，稍後再試'); throw r.error; }
+  toast('登入已失效，請重新登入'); await doLogout(); throw r.error;
 }
 
 /* ============ 資料 ============ */
@@ -418,10 +447,21 @@ function groupAppts(rows){
 }
 
 /* ============ 登入 ============ */
-async function sessionsOf(){ const s={}; for(const c of CKEYS){ try{ const {data:{session}}=await SB[c].auth.getSession(); s[c]=!!session; }catch(e){ s[c]=false; } } return s; }
+async function sessionsOf(){ // 剛開App網路可能還沒好,續證失敗先等一下重試,不要馬上叫人重登
+  const s={};
+  for(const c of CKEYS){
+    s[c]=false;
+    for(let i=0;i<3;i++){
+      try{ const {data,error}=await SB[c].auth.getSession(); if(data&&data.session){ s[c]=true; break; } if(!error) break; }catch(e){}
+      await sleep(700*(i+1));
+    }
+  }
+  return s;
+}
 function renderLoginRows(s){
-  $('loginRows').innerHTML=CKEYS.map(c=>`<div class="lrow"><span class="lc" style="color:${cl(c).color}">${cl(c).name}</span>${s[c]?'<span class="ok">✅ 已登入</span>':`<input id="pwd_${c}" type="password" inputmode="text" placeholder="${cl(c).name}後台密碼" autocomplete="current-password">`}</div>`).join('');
-  CKEYS.forEach(c=>{ const el=$('pwd_'+c); if(el) el.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();}); });
+  // 兩家共用同一組密碼 → 只要一個密碼框(隱藏的帳號欄讓手機密碼管理員記得住)
+  $('loginRows').innerHTML=`<input type="text" name="username" autocomplete="username" value="治療師後台" style="display:none"><div class="lrow"><span class="lc">密碼</span><input id="pwd_all" type="password" inputmode="text" placeholder="後台密碼" autocomplete="current-password"></div>`;
+  const el=$('pwd_all'); if(el) el.addEventListener('keydown',e=>{if(e.key==='Enter')doLogin();});
 }
 async function tryEnter(){
   const s=await sessionsOf();
@@ -433,12 +473,12 @@ async function doLogin(){
   const s=await sessionsOf(); const bad=[];
   for(const c of CKEYS){
     if(s[c])continue;
-    const el=$('pwd_'+c); const pwd=el?el.value:'';
-    if(!pwd){ bad.push(cl(c).name+'未填'); continue; }
+    const el=$('pwd_all'); const pwd=el?el.value:'';
+    if(!pwd){ err.textContent='請輸入密碼'; return; }
     const {error}=await SB[c].auth.signInWithPassword({email:cl(c).email,password:pwd});
-    if(error){ bad.push(cl(c).name+'密碼錯誤'); if(el){el.value='';} }
+    if(error){ bad.push(/fetch|network/i.test(error.message||'')?'網路不穩':cl(c).name+'登入失敗'); }
   }
-  if(bad.length){ err.textContent=bad.join('、')+'，請再試一次'; renderLoginRows(await sessionsOf()); return; }
+  if(bad.length){ err.textContent=(bad.length===CKEYS.length&&!bad.includes('網路不穩')?'密碼錯誤':bad.join('、'))+'，請再試一次'; const el=$('pwd_all'); if(el)el.value=''; renderLoginRows(await sessionsOf()); return; }
   err.textContent=''; await enterApp();
 }
 async function doLogout(){ for(const c of CKEYS){ try{await SB[c].auth.signOut();}catch(e){} } location.reload(); }

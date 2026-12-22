@@ -481,7 +481,7 @@ window.rcptPrint=function(saveFile){
   var area=document.getElementById('a6print')||(function(){var d=document.createElement('div');d.id='a6print';document.body.appendChild(d);return d;})();
   area.innerHTML=''; var cl=src.cloneNode(true);
   cl.querySelectorAll('.rnoprint').forEach(function(x){x.remove();});
-  var tbl=cl.querySelector('.rdtl'); if(tbl&&tbl.rows.length>4)tbl.classList.add('many'); if(tbl&&tbl.rows.length>7)tbl.classList.add('lots');   /* 超過4列:列高變矮才塞得進一張A5 */
+  var tbl=cl.querySelector('.rdtl'); if(tbl&&tbl.rows.length>9)tbl.classList.add('lots');   /* 超過9列:列高變矮才塞得進一張A5 */
   area.appendChild(cl);
   var st=document.createElement('style'); st.id='rcptPageStyle';
   /* A5 紙;@page 邊界設 0 → 瀏覽器就不會在四角印日期、網址、標題,留白改由收據自己內縮 */
@@ -534,25 +534,24 @@ window.rcptEnsureStyle=function(){
       '.rcpt-doc .rnote{font-size:13.5px;color:#7a6c57;font-weight:400;margin-top:4px}'+
       /* 列印版:虛線、空白輸入框都不印,只留字 */
       '#a6print .rcpt-doc input{border:none !important}'+
-      /* 列印版=A5(148×210mm)。字級照榮軒 Word 範本(pt):抬頭24、開立日期12、一二三標題14/13、基本資料14、共計12、地址12、備註11;
-         範本 A4 但左右邊界大,文字區寬約146mm≈A5寬,所以字級可原樣搬。明細列高照範本10.8mm,超過4列自動變矮;簽章區撐滿剩下空間給大小章 */
-      '#a6print .rcpt-doc{width:148mm;max-width:none;min-height:209mm;padding:8mm 9mm 7mm;box-shadow:none;display:flex;flex-direction:column}'+
-      '#a6print .rcpt-doc .rhd{gap:4mm;margin-bottom:5mm}'+
-      '#a6print .rcpt-doc .rlogo{height:23mm}'+
-      '#a6print .rcpt-doc h1{font-size:24pt;margin:0 0 1.5mm;letter-spacing:0}'+
-      '#a6print .rcpt-doc h1 .rsub2{margin-left:6mm}'+
-      '#a6print .rcpt-doc .rdt{font-size:12pt;padding-left:12mm}'+
-      '#a6print .rcpt-doc h2{font-size:13pt;margin:3mm 0 1mm}'+
-      '#a6print .rcpt-doc h2.rh14{font-size:14pt}'+
-      '#a6print .rcpt-doc .rinfo div{font-size:14pt;line-height:1.3}'+
-      '#a6print .rcpt-doc .rdtl td{font-size:12pt;height:10.8mm;padding:0 1mm}'+
-      '#a6print .rcpt-doc .rdtl.many td{height:7mm;font-size:11pt}'+
-      '#a6print .rcpt-doc .rdtl.lots td{height:5.4mm;font-size:10pt}'+
-      '#a6print .rcpt-doc .rtot{font-size:12pt;margin-top:3mm}'+
+      /* 列印版=A5。整張榮軒 Word 範本(A4)等比例縮成 A5(×0.707):字級、邊界、LOGO、明細列高一起縮
+         範本:邊界左右31.75mm上下25.4mm、抬頭24pt、日期12、標題14/13、基本資料14、共計12、地址12、備註11、明細列高10.8mm、LOGO24mm */
+      '#a6print .rcpt-doc{width:148mm;max-width:none;min-height:209mm;padding:18mm 22.4mm 14mm;box-shadow:none;display:flex;flex-direction:column}'+
+      '#a6print .rcpt-doc .rhd{gap:3mm;margin-bottom:5mm}'+
+      '#a6print .rcpt-doc .rlogo{height:17mm}'+
+      '#a6print .rcpt-doc h1{font-size:17.0pt;margin:0 0 1mm;letter-spacing:0}'+
+      '#a6print .rcpt-doc h1 .rsub2{margin-left:4mm}'+
+      '#a6print .rcpt-doc .rdt{font-size:8.5pt;padding-left:8mm}'+
+      '#a6print .rcpt-doc h2{font-size:9.2pt;margin:2.5mm 0 1mm}'+
+      '#a6print .rcpt-doc h2.rh14{font-size:9.9pt}'+
+      '#a6print .rcpt-doc .rinfo div{font-size:9.9pt;line-height:1.3}'+
+      '#a6print .rcpt-doc .rdtl{border-spacing:1.4px}'+
+      '#a6print .rcpt-doc .rdtl td{font-size:8.5pt;height:7.6mm;padding:0 .7mm}'+
+      '#a6print .rcpt-doc .rdtl.lots td{height:5.4mm}'+
+      '#a6print .rcpt-doc .rtot{font-size:8.5pt;margin-top:2mm}'+
       '#a6print .rcpt-doc .rsign{flex:1;min-height:20mm;height:auto}'+
-      '#a6print .rcpt-doc:has(.rdtl.lots) .rsign{min-height:12mm}'+
-      '#a6print .rcpt-doc .rft{font-size:12pt;gap:8mm}'+
-      '#a6print .rcpt-doc .rnote{font-size:11pt;margin-top:1mm}';
+      '#a6print .rcpt-doc .rft{font-size:8.5pt;gap:6mm}'+
+      '#a6print .rcpt-doc .rnote{font-size:7.8pt;margin-top:.7mm}';
     document.head.appendChild(css);
   }
 };

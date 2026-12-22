@@ -470,19 +470,25 @@ window.rcptSaveRecord=async function(){
     if(!r.error){ TRK._rcptSaved=key; if(document.getElementById('rcptHistBody'))trkLoadReceipts(TRK.sel); }
   }catch(e){}
 };
-window.rcptPrint=function(){
+window.rcptPrint=function(saveFile){
   var src=document.getElementById('rcptPaper'); if(!src)return;
+  if(saveFile&&window.showToast)showToast('列印視窗的「目的地」選「另存為 PDF」就能存檔');
+  /* 另存PDF時的預設檔名=網頁標題 → 暫時改成「九辰收據_姓名_日期」 */
+  var oldTitle=document.title, dts=src.querySelectorAll('.rdt input');
+  document.title='九辰收據_'+((document.getElementById('rcptName')||{}).value||'').trim()+'_'+[0,1,2].map(function(k){return (dts[k]&&dts[k].value)||'';}).join('');
   rcptSaveRecord();
   src.querySelectorAll('input').forEach(function(i2){ i2.setAttribute('value',i2.value); });
   var area=document.getElementById('a6print')||(function(){var d=document.createElement('div');d.id='a6print';document.body.appendChild(d);return d;})();
   area.innerHTML=''; var cl=src.cloneNode(true);
   cl.querySelectorAll('.rnoprint').forEach(function(x){x.remove();});
+  var tbl=cl.querySelector('.rdtl'); if(tbl&&tbl.rows.length>4)tbl.classList.add('many'); if(tbl&&tbl.rows.length>7)tbl.classList.add('lots');   /* 超過4列:列高變矮才塞得進一張A5 */
   area.appendChild(cl);
   var st=document.createElement('style'); st.id='rcptPageStyle';
-  st.textContent='@page{size:A4;margin:14mm 16mm} body.printing-card #a6print{left:0;right:0;width:auto} #a6print .rcpt-doc{width:auto;max-width:178mm;padding:0;box-shadow:none}';
+  /* A5 紙;@page 邊界設 0 → 瀏覽器就不會在四角印日期、網址、標題,留白改由收據自己內縮 */
+  st.textContent='@page{size:A5;margin:0} html,body{margin:0 !important} body.printing-card #a6print{left:0;right:0;width:auto}';
   document.head.appendChild(st);
   document.body.classList.add('printing-card');
-  var done=function(){ document.body.classList.remove('printing-card'); var x=document.getElementById('rcptPageStyle'); if(x)x.remove(); area.innerHTML=''; window.removeEventListener('afterprint',done); };
+  var done=function(){ document.title=oldTitle; document.body.classList.remove('printing-card'); var x=document.getElementById('rcptPageStyle'); if(x)x.remove(); area.innerHTML=''; window.removeEventListener('afterprint',done); };
   window.addEventListener('afterprint',done);
   setTimeout(function(){window.print();},80);
 };
@@ -528,7 +534,25 @@ window.rcptEnsureStyle=function(){
       '.rcpt-doc .rnote{font-size:13.5px;color:#7a6c57;font-weight:400;margin-top:4px}'+
       /* 列印版:虛線、空白輸入框都不印,只留字 */
       '#a6print .rcpt-doc input{border:none !important}'+
-      '#a6print .rcpt-doc .rsign{height:150px}';
+      /* 列印版=A5(148×210mm)。字級照榮軒 Word 範本(pt):抬頭24、開立日期12、一二三標題14/13、基本資料14、共計12、地址12、備註11;
+         範本 A4 但左右邊界大,文字區寬約146mm≈A5寬,所以字級可原樣搬。明細列高照範本10.8mm,超過4列自動變矮;簽章區撐滿剩下空間給大小章 */
+      '#a6print .rcpt-doc{width:148mm;max-width:none;min-height:209mm;padding:8mm 9mm 7mm;box-shadow:none;display:flex;flex-direction:column}'+
+      '#a6print .rcpt-doc .rhd{gap:4mm;margin-bottom:5mm}'+
+      '#a6print .rcpt-doc .rlogo{height:23mm}'+
+      '#a6print .rcpt-doc h1{font-size:24pt;margin:0 0 1.5mm;letter-spacing:0}'+
+      '#a6print .rcpt-doc h1 .rsub2{margin-left:6mm}'+
+      '#a6print .rcpt-doc .rdt{font-size:12pt;padding-left:12mm}'+
+      '#a6print .rcpt-doc h2{font-size:13pt;margin:3mm 0 1mm}'+
+      '#a6print .rcpt-doc h2.rh14{font-size:14pt}'+
+      '#a6print .rcpt-doc .rinfo div{font-size:14pt;line-height:1.3}'+
+      '#a6print .rcpt-doc .rdtl td{font-size:12pt;height:10.8mm;padding:0 1mm}'+
+      '#a6print .rcpt-doc .rdtl.many td{height:7mm;font-size:11pt}'+
+      '#a6print .rcpt-doc .rdtl.lots td{height:5.4mm;font-size:10pt}'+
+      '#a6print .rcpt-doc .rtot{font-size:12pt;margin-top:3mm}'+
+      '#a6print .rcpt-doc .rsign{flex:1;min-height:20mm;height:auto}'+
+      '#a6print .rcpt-doc:has(.rdtl.lots) .rsign{min-height:12mm}'+
+      '#a6print .rcpt-doc .rft{font-size:12pt;gap:8mm}'+
+      '#a6print .rcpt-doc .rnote{font-size:11pt;margin-top:1mm}';
     document.head.appendChild(css);
   }
 };
@@ -539,13 +563,14 @@ window.trkReceiptBuild=async function(name,bd,pid,roc,now){
   var panel=document.createElement('div'); panel.id='rcptPanel';
   panel.innerHTML=
     '<div id="rcptBar"><b>🧾 費用收據</b><span>'+
+    '<button onclick="rcptPrint(true)" style="background:#fff;color:#b0541f;box-shadow:inset 0 0 0 1.5px #b0541f">💾 另存新檔</button>'+
     '<button onclick="rcptPrint()" style="background:#b0541f;color:#fff">🖨 列印</button>'+
     '<button onclick="rcptClose()" style="background:#e8e0d2;color:#5c5243">✕ 關閉</button></span></div>'+
     '<div id="rcptScroll"><div class="rcpt-doc" id="rcptPaper">'+
     '<div class="rhd"><img class="rlogo" src="icons/logo.png?v=2" onerror="this.remove()">'+
     '<div><h1>九辰物理治療所<span class="rsub2">費用收據</span></h1>'+
     '<div class="rdt">開立日期：民國 <input value="'+(now.getFullYear()-1911)+'"> 年 <input value="'+(now.getMonth()+1)+'"> 月 <input value="'+now.getDate()+'"> 日</div></div></div>'+
-    '<h2>一、個案基本資料</h2>'+
+    '<h2 class="rh14">一、個案基本資料</h2>'+
     '<div class="rinfo">'+
       '<div><span class="lb">病歷號碼：</span><input id="rcptPid" value="'+q(pid)+'"></div>'+
       '<div><span class="lb">姓　　名：</span><input id="rcptName" value="'+q(name)+'"></div>'+

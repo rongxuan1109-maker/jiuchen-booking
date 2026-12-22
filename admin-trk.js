@@ -424,16 +424,29 @@ window.renderPop=function(){
 };
 })();
 
-/* ── 費用收據(2026-10-22):右側滑出面板(不開新視窗),自動帶資料+加總,列印走A4 ── */
+/* ── 費用收據(2026-12-22 改成榮軒的 Word 新版型:A4、標楷體、治療明細多列) ──
+   後台只帶基本資料(開立日期/病歷號碼/姓名),其他同仁自己填;按列印時把這張收據記一筆在「收據紀錄」 */
 window.rcptClose=function(){ var p=document.getElementById('rcptPanel'); if(p)p.remove(); };
-window.rcptAutoCk=function(inp){ var tr=inp.closest('tr'); var ck=tr&&tr.querySelector('.rk'); if(ck&&String(inp.value).trim()!=='')ck.checked=true; };
+window.rcptNum=function(v){ var n=parseInt(String(v||'').replace(/[^0-9]/g,''),10); return isNaN(n)?null:n; };
 window.rcptCalc=function(){
-  var t=0;
-  document.querySelectorAll('#rcptPaper tr').forEach(function(tr){
-    var ck=tr.querySelector('.rk'), am=tr.querySelector('.ramt');
-    if(ck&&ck.checked&&am){ var v=parseInt(String(am.value).replace(/[^0-9]/g,''),10); if(!isNaN(v))t+=v; }
+  var t=0, any=false;
+  document.querySelectorAll('#rcptPaper .rdtl tr').forEach(function(tr){ var am=tr.querySelector('.ramt'); var v=am?rcptNum(am.value):null; if(v!==null){t+=v;any=true;} });
+  var el=document.getElementById('rcptTotal'); if(el)el.value=any?t.toLocaleString()+' 元':'';
+  var fee=document.getElementById('rcptFee'); if(fee&&(fee.dataset.auto==='1'||!fee.value)){ fee.value=any?t.toLocaleString()+' 元':''; fee.dataset.auto='1'; }
+};
+window.rcptRowHtml=function(v){
+  v=v||[]; var q=function(s){return String(s==null?'':s).replace(/"/g,'&quot;');};
+  return '<tr>'+[0,1,2,3].map(function(k){return '<td><input value="'+q(v[k])+'"></td>';}).join('')+
+    '<td><input class="ramt" inputmode="numeric" value="'+q(v[4])+'" oninput="rcptCalc()"></td></tr>';
+};
+window.rcptAddRow=function(){ var tb=document.querySelector('#rcptPaper .rdtl tbody'); if(tb)tb.insertAdjacentHTML('beforeend',rcptRowHtml()); };
+window.rcptRows=function(paper){
+  var rows=[];
+  paper.querySelectorAll('.rdtl tr').forEach(function(tr){
+    var v=Array.prototype.map.call(tr.querySelectorAll('input'),function(i){return String(i.value||'').trim();});
+    if(v.some(function(s){return s!=='';}))rows.push(v);
   });
-  var el=document.getElementById('rcptTotal'); if(el)el.textContent=t?t.toLocaleString():'　';
+  return rows;
 };
 window.rcptSaveRecord=async function(){
   try{
@@ -441,18 +454,14 @@ window.rcptSaveRecord=async function(){
     var dts=paper.querySelectorAll('.rdt input');
     var y=parseInt(dts[0].value,10)+1911, mo=parseInt(dts[1].value,10), dd=parseInt(dts[2].value,10);
     var iso=(isNaN(y)||isNaN(mo)||isNaN(dd))?null:(y+'-'+String(mo).padStart(2,'0')+'-'+String(dd).padStart(2,'0'));
-    var infos=paper.querySelectorAll('.rinfo input');
-    var nm=(infos[0]&&infos[0].value||TRK.sel||'').trim();
-    var pidv=parseInt((infos[2]&&infos[2].value||'').trim(),10);
-    var items=[];
-    paper.querySelectorAll('table tr').forEach(function(tr){
-      var ck=tr.querySelector('.rk'); if(!ck)return;
-      var amt=parseInt(String((tr.querySelector('.ramt')||{}).value||'').replace(/[^0-9]/g,''),10);
-      if(ck.checked||!isNaN(amt)){
-        items.push({item:tr.querySelector('label').textContent.trim(), qty:(tr.querySelector('.rqty')||{}).value||'', amt:isNaN(amt)?0:amt});
-      }
-    });
+    var nm=(document.getElementById('rcptName').value||TRK.sel||'').trim();
+    var pidv=parseInt((document.getElementById('rcptPid').value||'').trim(),10);
+    /* 每一列存成一筆;身分證號是敏感個資,不存進資料庫 */
+    var items=rcptRows(paper).map(function(v){ return {item:v.slice(0,4).filter(Boolean).join(' '), cols:v.slice(0,4), amt:rcptNum(v[4])||0}; });
+    var visit=(document.getElementById('rcptVisit').value||'').trim();
+    if(visit)items.unshift({meta:'visit',visit:visit});
     var total=0; items.forEach(function(it){ total+=it.amt||0; });
+    if(!total){ var fv=rcptNum(document.getElementById('rcptFee').value); if(fv)total=fv; }
     var payload={patient_name:nm, patient_id:isNaN(pidv)?null:pidv, issue_date:iso, items:items, total:total};
     var key=JSON.stringify(payload);
     if(TRK._rcptSaved===key)return;          /* 同內容重印不重複記 */
@@ -463,25 +472,13 @@ window.rcptSaveRecord=async function(){
 window.rcptPrint=function(){
   var src=document.getElementById('rcptPaper'); if(!src)return;
   rcptSaveRecord();
-  src.querySelectorAll('input').forEach(function(i2){
-    if(i2.type==='checkbox'){ if(i2.checked)i2.setAttribute('checked',''); else i2.removeAttribute('checked'); }
-    else i2.setAttribute('value',i2.value);
-  });
+  src.querySelectorAll('input').forEach(function(i2){ i2.setAttribute('value',i2.value); });
   var area=document.getElementById('a6print')||(function(){var d=document.createElement('div');d.id='a6print';document.body.appendChild(d);return d;})();
   area.innerHTML=''; var cl=src.cloneNode(true);
-  /* 列印版只留有勾選的項目列;沒勾的整列不印。一個都沒勾就印空白全表。空掉的分類標題(甲/乙)也一併拿掉 */
-  var anyChecked=Array.prototype.some.call(src.querySelectorAll('.rk'),function(ck){return ck.checked;});
-  if(anyChecked){
-    cl.querySelectorAll('tr').forEach(function(tr){ var ck=tr.querySelector('.rk'); if(ck&&!ck.checked)tr.remove(); });
-    cl.querySelectorAll('tr.rsec').forEach(function(tr){ var nx=tr.nextElementSibling; if(!nx||!nx.querySelector('.rk'))tr.remove(); });
-  }
-  cl.querySelectorAll('.rk').forEach(function(ck){ ck.checked=false; ck.removeAttribute('checked'); });
+  cl.querySelectorAll('.rnoprint').forEach(function(x){x.remove();});
   area.appendChild(cl);
   var st=document.createElement('style'); st.id='rcptPageStyle';
-  /* 診所收據紙=A5(2026-11-06);一項都沒勾=印空白全表(11列塞不進A5)則用A4 */
-  /* 寬度不寫死:Safari 不吃 @page 的紙張/邊界,會用自己的預設邊界,寫死 132mm 會溢出 → 改成填滿可印範圍、最多 132mm */
-  st.textContent=anyChecked?'@page{size:A5;margin:8mm} body.printing-card #a6print{left:0;right:0;width:auto} #a6print .rcpt-doc{width:auto;max-width:132mm;padding:0;box-shadow:none}'
-                           :'@page{size:A4;margin:12mm} body.printing-card #a6print{left:0;right:0;width:auto} #a6print .rcpt-doc{width:auto;max-width:184mm;padding:0;box-shadow:none}';
+  st.textContent='@page{size:A4;margin:14mm 16mm} body.printing-card #a6print{left:0;right:0;width:auto} #a6print .rcpt-doc{width:auto;max-width:178mm;padding:0;box-shadow:none}';
   document.head.appendChild(st);
   document.body.classList.add('printing-card');
   var done=function(){ document.body.classList.remove('printing-card'); var x=document.getElementById('rcptPageStyle'); if(x)x.remove(); area.innerHTML=''; window.removeEventListener('afterprint',done); };
@@ -489,127 +486,78 @@ window.rcptPrint=function(){
   setTimeout(function(){window.print();},80);
 };
 window.trkReceipt=async function(){
-  var name=TRK.sel||'';
-  var bd='', pid='';
-  try{
-    var q=await sb.from('patients').select('id,birthday').eq('name',name).limit(1);
-    if(q.data&&q.data[0]){ pid=q.data[0].id||''; bd=q.data[0].birthday||''; }
-    if(!bd){
-      var ids=await sb.from('appointments').select('id').eq('patient_name',name).order('id',{ascending:false}).limit(60);
-      if(ids.data&&ids.data.length){
-        var f=await sb.from('intake_forms').select('birth_date').in('appointment_id',ids.data.map(function(x){return x.id;})).limit(1);
-        if(f.data&&f.data[0]&&f.data[0].birth_date) bd=f.data[0].birth_date;
-      }
-    }
-  }catch(e){}
-  var roc='';
-  if(/^\d{4}-\d{2}-\d{2}$/.test(bd)){ var b=bd.split('-'); roc='民國 '+(Number(b[0])-1911)+' 年 '+Number(b[1])+' 月 '+Number(b[2])+' 日'; }
-  var now=new Date();
+  var name=TRK.sel||'', pid='';
+  try{ var q=await sb.from('patients').select('id').eq('name',name).limit(1); if(q.data&&q.data[0])pid=q.data[0].id||''; }catch(e){}
   rcptEnsureStyle();
-  await trkReceiptBuild(name,bd,pid,roc,now);
+  await trkReceiptBuild(name,'',pid,'',new Date());
 };
 window.rcptEnsureStyle=function(){
   if(!document.getElementById('rcptStyle')){
     var css=document.createElement('style'); css.id='rcptStyle';
+    var KAI='"DFKai-SB","BiauKai","標楷體","Kaiti TC","STKaiti","KaiTi",serif';
     css.textContent=
-      '#rcptPanel,#rcptHistPanel{position:fixed;top:0;right:0;width:min(640px,96vw);height:100vh;background:#efe9df;z-index:3000;box-shadow:-10px 0 34px rgba(60,40,20,.3);display:flex;flex-direction:column;animation:rcptIn .22s ease-out}'+
+      '#rcptPanel,#rcptHistPanel{position:fixed;top:0;right:0;width:min(680px,96vw);height:100vh;background:#efe9df;z-index:3000;box-shadow:-10px 0 34px rgba(60,40,20,.3);display:flex;flex-direction:column;animation:rcptIn .22s ease-out}'+
       '@keyframes rcptIn{from{transform:translateX(40%);opacity:.4}to{transform:none;opacity:1}}'+
       '#rcptBar,#rcptHistBar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#fff;border-bottom:1px solid #e3d5c3}'+
       '#rcptBar b,#rcptHistBar b{font-size:14px;color:#5c452f}'+
       '#rcptBar button,#rcptHistBar button{padding:8px 16px;border:none;border-radius:9px;font-size:13px;font-weight:900;cursor:pointer;font-family:inherit;margin-left:6px}'+
       '#rcptScroll,#rcptHistBody{overflow:auto;flex:1;padding:14px}'+
-      '.rcpt-doc{background:#fff;padding:20px 22px;box-sizing:border-box;font-family:"Noto Sans TC","PingFang TC",sans-serif;color:#2f2a24;width:100%}'+
-      '.rcpt-doc .rbar{border:none;border-top:2.5px solid #b07d3a;margin:12px 0}'+
-      '.rcpt-doc h1{font-size:22px;letter-spacing:1px;margin:0 0 4px;font-weight:900;line-height:1.2;white-space:nowrap}'+
-      '.rcpt-doc .rhd{display:flex;align-items:center}'+
-      '.rcpt-doc .rbrand{display:flex;align-items:center;gap:14px}'+
-      '.rcpt-doc .rlogo{height:64px;flex:none}'+
-      '.rcpt-doc .rsub2{font-size:inherit;letter-spacing:2px;color:#b0541f;font-weight:900;margin-left:12px}'+
-      '.rcpt-doc .rdt{font-size:12.5px;font-weight:600;white-space:nowrap;margin-top:2px}'+
-      '.rcpt-doc h2{font-size:14px;margin:12px 0 7px;font-weight:900}'+
-      '.rcpt-doc .rinfo{font-size:12.5px;line-height:2.3;margin-left:6px}'+
-      '.rcpt-doc input{border:none !important;border-bottom:1px solid #c9bda9 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;padding:0 4px !important;font-size:12.5px;font-family:inherit}'+
-      /* 全域皮膚把 input 蓋成圓角實框(!important),收據要壓回底線;列印版連底線都拿掉,印出來只有字沒有框 */
+      '.rcpt-doc{-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff;padding:26px 30px;box-sizing:border-box;font-family:'+KAI+';color:#111;width:100%;font-weight:700}'+
+      '.rcpt-doc .rhd{display:flex;align-items:center;gap:16px;margin-bottom:22px}'+
+      '.rcpt-doc .rlogo{height:84px;flex:none}'+
+      '.rcpt-doc h1{font-size:30px;margin:0 0 6px;font-weight:700;letter-spacing:2px;white-space:nowrap;line-height:1.2}'+
+      '.rcpt-doc h1 .rsub2{color:#b0541f;margin-left:22px}'+
+      '.rcpt-doc .rdt{font-size:15px;white-space:nowrap;padding-left:60px}'+
+      '.rcpt-doc h2{font-size:17px;margin:14px 0 6px;font-weight:700}'+
+      '.rcpt-doc .rinfo div{font-size:17px;line-height:1.75;display:flex;align-items:baseline}'+
+      '.rcpt-doc .rinfo .lb{display:inline-block;width:5.2em;flex:none}'+
+      '.rcpt-doc .rinfo input{flex:1;max-width:340px}'+
+      '.rcpt-doc input{border:none !important;border-bottom:1px dashed #d6c7b2 !important;border-radius:0 !important;background:transparent !important;box-shadow:none !important;padding:0 3px !important;font-size:inherit;font-family:inherit;font-weight:700;color:#111;width:100%;box-sizing:border-box}'+
+      '.rcpt-doc .rdt input{width:2.6em;text-align:center}'+
+      '.rcpt-doc table.rdtl{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed}'+
+      '.rcpt-doc .rdtl td{background:#fef1e6;height:30px;padding:0 6px;font-size:15px;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
+      '.rcpt-doc .rdtl td:nth-child(4){width:21%}'+
+      '.rcpt-doc .rdtl input{border-bottom:none !important;text-align:center}'+
+      '.rcpt-doc .radd{margin-top:6px;border:1px dashed #c9a27a;background:#fff;color:#a0663a;border-radius:8px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:"Noto Sans TC",sans-serif}'+
+      '.rcpt-doc .rtot{font-size:15px;margin-top:14px;display:flex;align-items:baseline;gap:6px}'+
+      '.rcpt-doc .rtot .lb{text-decoration:underline}'+
+      '.rcpt-doc .rtot input{width:180px}'+
+      '.rcpt-doc .rsign{height:130px}'+
+      '.rcpt-doc .rft{font-size:15px;display:flex;gap:40px;flex-wrap:wrap}'+
+      '.rcpt-doc .rnote{font-size:13.5px;color:#7a6c57;font-weight:400;margin-top:4px}'+
+      /* 列印版:虛線、空白輸入框都不印,只留字 */
       '#a6print .rcpt-doc input{border:none !important}'+
-      '#a6print .rcpt-doc .rk{display:none !important}'+   /* 列印版不印打勾方格,只留項目名稱 */
-      /* 列印版放大(2026-11-06 榮軒):A5 紙,字體加大(個人資料特別大)、簽章區加高,螢幕開單畫面不動 */
-      '#a6print .rcpt-doc h1{font-size:24px}'+
-      '#a6print .rcpt-doc .rdt{font-size:12.5px}'+
-      '#a6print .rcpt-doc .rdt input{font-size:14px !important}'+
-      '#a6print .rcpt-doc .rlogo{height:66px}'+   /* LOGO 跟兩行文字(名字+費用收據/日期)等高 */
-      '#a6print .rcpt-doc .rbar{margin:4px 0}'+
-      '#a6print .rcpt-doc h2{font-size:15px;margin:5px 0 3px}'+
-      '#a6print .rcpt-doc .rinfo{font-size:17px;line-height:1.45;font-weight:600}'+
-      '#a6print .rcpt-doc .rinfo input{font-size:17px !important;font-weight:600}'+
-      '.rcpt-doc .rfld{display:inline-block;white-space:nowrap;margin-right:14px}'+   /* 欄位標籤跟值綁一起,換行只在欄位之間 */
-      '#a6print .rcpt-doc .rinfo .rfld{display:block}'+
-      '#a6print .rcpt-doc .rinfo br{display:none}'+   /* 列印版三個欄位各自一行,放大後才不會擠出邊 */
-      '#a6print .rcpt-doc .rinfo input{width:150px !important}'+
-      '#a6print .rcpt-doc .rinfo .rfld:nth-of-type(2) input{width:230px !important}'+
-      '#a6print .rcpt-doc input{font-size:14px !important}'+
-      '#a6print .rcpt-doc table{font-size:14px}'+
-      '#a6print .rcpt-doc th,#a6print .rcpt-doc td{padding:4px 9px}'+
-      '#a6print .rcpt-doc tr.rsec td{padding:3px 9px}'+
-      '#a6print .rcpt-doc .rsub{font-size:10.5px}'+
-      '#a6print .rcpt-doc tr.rtot td{font-size:16px}'+
-      '#a6print .rcpt-doc .rsign td{height:176px;font-size:15px;padding:8px 11px}'+   /* 格子接近正方形(寬約66mm),章是正方形 */
-      '#a6print .rcpt-doc .rsign img{height:140px !important;margin:4px 10px 0 0 !important}'+
-      '#a6print .rcpt-doc .rft{font-size:12.5px;margin-top:4px}'+
-      '#a6print .rcpt-doc .rnote{font-size:10.5px;margin-top:2px}'+
-      '.rcpt-doc table{width:100%;border-collapse:collapse;font-size:12px}'+
-      '.rcpt-doc th,.rcpt-doc td{border:1px solid #574c3c;padding:6px 8px;text-align:left}'+
-      '.rcpt-doc th{background:#faf6ee;font-weight:900}'+
-      '.rcpt-doc .cqt{width:16%;text-align:center}'+
-      '.rcpt-doc .cam{width:30%}'+
-      '.rcpt-doc tr.rsec td{background:#f3ece0;border-top:1.6px solid #574c3c}'+
-      '.rcpt-doc .rsub{font-size:10px;color:#7a6c57;font-weight:400}'+
-      '.rcpt-doc td label{cursor:pointer;display:flex;align-items:center;gap:7px}'+
-      '.rcpt-doc .rk{width:16px;height:16px;flex:none;margin:0;-webkit-appearance:checkbox;appearance:auto;accent-color:#b0541f;border-radius:0;background:none;border:none}'+
-      '.rcpt-doc .rqty{width:70%;text-align:center;border-bottom-style:dashed !important}'+
-      '.rcpt-doc .ramt{width:62%;border-bottom-style:dashed !important}'+
-      '.rcpt-doc tr.rtot td{font-weight:900;font-size:14px;border-top:2px solid #574c3c}'+
-      '.rcpt-doc tr.rtot .rsum{color:#b0541f}'+
-      '.rcpt-doc .rsign td{height:108px;vertical-align:top;font-weight:700}'+
-      '.rcpt-doc .rft{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-top:10px;flex-wrap:wrap;gap:4px}'+
-      '.rcpt-doc .rnote{font-size:10px;color:#7a6c57;margin-top:4px}';
+      '#a6print .rcpt-doc .rsign{height:150px}';
     document.head.appendChild(css);
   }
 };
 window.trkReceiptBuild=async function(name,bd,pid,roc,now){
-  var items=[
-    ['sec','（甲）健康促進','非以疾病治療為目的，依物理治療師法第12條第2項'],
-    ['row','功能評估'],['row','健康促進筋膜放鬆'],['row','健康促進運動指導'],
-    ['sec','（乙）物理治療','依醫師診斷、照會或醫囑'],
-    ['row','評估費'],['row','體外震波治療'],['row','徒手治療'],['row','運動治療'],
-    ['row','中頻干擾波 / 經皮電刺激治療'],['row','腰椎 / 脊椎牽引治療'],['row','磁場治療'],['row','肌內效貼紮']
-  ];
-  var body='';
-  items.forEach(function(it){
-    if(it[0]==='sec'){ body+='<tr class="rsec"><td colspan="3"><b>'+it[1]+'</b><span class="rsub">（'+it[2]+'）</span></td></tr>'; }
-    else{ body+='<tr><td><label><input type="checkbox" class="rk" onchange="rcptCalc()"> '+it[1]+'</label></td>'+
-      '<td class="cqt"><input type="text" class="rqty" inputmode="numeric"></td>'+
-      '<td class="cam">$ <input type="text" class="ramt" inputmode="numeric" oninput="rcptAutoCk(this);rcptCalc()"></td></tr>'; }
-  });
   rcptClose(); if(window.rcptHistClose)rcptHistClose();
+  var q=function(s){return String(s==null?'':s).replace(/"/g,'&quot;');};
+  var rows=''; for(var i=0;i<4;i++)rows+=rcptRowHtml();
   var panel=document.createElement('div'); panel.id='rcptPanel';
   panel.innerHTML=
     '<div id="rcptBar"><b>🧾 費用收據</b><span>'+
     '<button onclick="rcptPrint()" style="background:#b0541f;color:#fff">🖨 列印</button>'+
     '<button onclick="rcptClose()" style="background:#e8e0d2;color:#5c5243">✕ 關閉</button></span></div>'+
     '<div id="rcptScroll"><div class="rcpt-doc" id="rcptPaper">'+
-    /* 抬頭(2026-11-06 照佐升版型):LOGO 配治療所名字,費用收據同行放大,無執照字號 */
-    '<div class="rhd"><div class="rbrand"><img class="rlogo" src="icons/logo.png?v=2" onerror="this.remove()">'+
-    '<div class="rttl"><h1>九辰物理治療所<span class="rsub2">費用收據</span></h1>'+
-    '<div class="rdt">開立日期：民國 <input style="width:34px;text-align:center" value="'+(now.getFullYear()-1911)+'"> 年 <input style="width:24px;text-align:center" value="'+(now.getMonth()+1)+'"> 月 <input style="width:24px;text-align:center" value="'+now.getDate()+'"> 日</div></div></div></div>'+
-    '<hr class="rbar">'+
+    '<div class="rhd"><img class="rlogo" src="icons/logo.png?v=2" onerror="this.remove()">'+
+    '<div><h1>九辰物理治療所<span class="rsub2">費用收據</span></h1>'+
+    '<div class="rdt">開立日期：民國 <input value="'+(now.getFullYear()-1911)+'"> 年 <input value="'+(now.getMonth()+1)+'"> 月 <input value="'+now.getDate()+'"> 日</div></div></div>'+
     '<h2>一、個案基本資料</h2>'+
-    '<div class="rinfo"><span class="rfld">姓　　名：<input style="width:110px" value="'+String(name).replace(/"/g,'')+'"></span><span class="rfld">出生年月日：<input style="width:150px" value="'+roc+'"></span><br><span class="rfld">病歷號碼：<input style="width:110px" value="'+pid+'"></span></div>'+
-    '<h2>二、治療項目</h2>'+
-    '<table><tr><th>治療項目</th><th class="cqt">數量</th><th class="cam">金額（元）</th></tr>'+body+
-    '<tr class="rtot"><td>實收總計共</td><td class="cqt"></td><td class="cam rsum">$ <span id="rcptTotal">　</span></td></tr></table>'+
+    '<div class="rinfo">'+
+      '<div><span class="lb">病歷號碼：</span><input id="rcptPid" value="'+q(pid)+'"></div>'+
+      '<div><span class="lb">姓　　名：</span><input id="rcptName" value="'+q(name)+'"></div>'+
+      '<div><span class="lb">身分證號：</span><input id="rcptIdno"></div>'+
+      '<div><span class="lb">就醫時間：</span><input id="rcptVisit"></div>'+
+      '<div><span class="lb">自費金額：</span><input id="rcptFee" oninput="this.dataset.auto=\'0\'"></div>'+
+    '</div>'+
+    '<h2>二、治療明細</h2>'+
+    '<table class="rdtl"><tbody>'+rows+'</tbody></table>'+
+    '<button class="radd rnoprint" onclick="rcptAddRow()">＋ 加一列</button>'+
+    '<div class="rtot"><span class="lb">共計：</span><input id="rcptTotal"></div>'+
     '<h2>三、簽章</h2>'+
-    '<table class="rsign"><tr><td>機構大小章：</td></tr></table>'+
-    '<hr class="rbar">'+
+    '<div class="rsign"></div>'+
     '<div class="rft"><span>地址：高雄市楠梓區清豐二路108號2樓</span><span>電話：07-3516097</span></div>'+
     '<div class="rnote">收據正本只提供一次，恕不補發，請妥善保存。</div>'+
     '</div></div>';
@@ -648,7 +596,7 @@ window.trkLoadReceipts=async function(name){
     TRK._rcptRows=rows;
     el.innerHTML='<div style="background:#fff;border-radius:14px;padding:12px 16px">'+
       rows.map(function(r,i){
-        var its=(r.items||[]).map(function(x){return x.item;}).join('、');
+        var its=(r.items||[]).filter(function(x){return !x.meta;}).map(function(x){return x.item;}).join('、');
         return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #f4ece1;font-size:13px;color:#5c452f">'+
           '<span><b>'+esc(r.issue_date||String(r.created_at||'').slice(0,10))+'</b>　<b style="color:#b0541f">$'+Number(r.total||0).toLocaleString()+'</b><br><span style="font-size:11px;color:#a08b76">'+esc(its.slice(0,40))+(its.length>40?'…':'')+'</span></span>'+
           '<span style="display:flex;gap:6px;flex-shrink:0">'+
@@ -672,17 +620,16 @@ window.trkRcptReprint=async function(i){
       var d=r.issue_date.split('-'); var dts=paper.querySelectorAll('.rdt input');
       dts[0].value=Number(d[0])-1911; dts[1].value=Number(d[1]); dts[2].value=Number(d[2]);
     }
-    (r.items||[]).forEach(function(it){
-      paper.querySelectorAll('table tr').forEach(function(tr){
-        var lb=tr.querySelector('label'); if(!lb)return;
-        if(lb.textContent.trim()===it.item){
-          var ck=tr.querySelector('.rk'); if(ck)ck.checked=true;
-          var qy=tr.querySelector('.rqty'); if(qy)qy.value=it.qty||'';
-          var am=tr.querySelector('.ramt'); if(am)am.value=it.amt||'';
-        }
-      });
+    var its=r.items||[], tb=paper.querySelector('.rdtl tbody'), rows=[];
+    its.forEach(function(it){
+      if(it.meta==='visit'){ document.getElementById('rcptVisit').value=it.visit||''; return; }
+      var c=it.cols||[it.qty?it.item+' ×'+it.qty:it.item,'','',''];          /* 舊版收據:項目放第一格 */
+      rows.push(c.concat([it.amt?String(it.amt):'']));
     });
+    while(rows.length<4)rows.push([]);
+    tb.innerHTML=rows.map(rcptRowHtml).join('');
     rcptCalc();
+    if(!rows.some(function(v){return v[4];})&&r.total){ var f=document.getElementById('rcptFee'); f.value=Number(r.total).toLocaleString()+' 元'; }
     TRK._rcptSaved=JSON.stringify({patient_name:r.patient_name,patient_id:r.patient_id,issue_date:r.issue_date,items:r.items,total:r.total});
   },400);
 };

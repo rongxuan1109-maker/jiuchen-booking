@@ -440,6 +440,7 @@ window.rcptRowHtml=function(v){
     '<td><input class="ramt" inputmode="numeric" value="'+q(v[4])+'" oninput="rcptCalc()"></td></tr>';
 };
 window.rcptAddRow=function(){ var tb=document.querySelector('#rcptPaper .rdtl tbody'); if(tb)tb.insertAdjacentHTML('beforeend',rcptRowHtml()); };
+window.rcptDelRow=function(){ var tb=document.querySelector('#rcptPaper .rdtl tbody'); if(tb&&tb.rows.length>1){ tb.deleteRow(tb.rows.length-1); rcptCalc(); } };
 window.rcptRows=function(paper){
   var rows=[];
   paper.querySelectorAll('.rdtl tr').forEach(function(tr){
@@ -554,7 +555,7 @@ window.trkReceiptBuild=async function(name,bd,pid,roc,now){
     '</div>'+
     '<h2>二、治療明細</h2>'+
     '<table class="rdtl"><tbody>'+rows+'</tbody></table>'+
-    '<button class="radd rnoprint" onclick="rcptAddRow()">＋ 加一列</button>'+
+    '<div class="rnoprint"><button class="radd" onclick="rcptAddRow()">＋ 加一列</button> <button class="radd" onclick="rcptDelRow()">－ 減一列</button></div>'+
     '<div class="rtot"><span class="lb">共計：</span><input id="rcptTotal"></div>'+
     '<h2>三、簽章</h2>'+
     '<div class="rsign"></div>'+

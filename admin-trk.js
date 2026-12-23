@@ -592,10 +592,18 @@ window.trkReceiptBuild=async function(name,bd,pid,roc,now){
 /* ── 就診紀錄(預約場次歷史):資料卡下方,含已取消劃線 ── */
 window.trkLoadApptHist=async function(name){
   try{
-    var q=await sb.from('appointments').select('appointment_date,appointment_time,type,therapist_id,status,service')
-      .eq('patient_name',name).order('appointment_date',{ascending:false}).order('appointment_time',{ascending:false}).limit(60);
+    var q=await sb.from('appointments').select('appointment_date,appointment_time,type,therapist_id,status,service,note')
+      .eq('patient_name',name).order('appointment_date',{ascending:false}).order('appointment_time',{ascending:false}).limit(1000);
     var el=document.getElementById('trkApptHist'); if(!el||TRK.sel!==name)return;
-    var rows=(q.data||[]).filter(function(a){return !(a.service&&a.service.indexOf('（續）')>=0);});
+    /* 同一天同狀態黏成一筆(60分鐘佔兩列只算一次),顯示當天最早的時間 */
+    var gmap={}, rows=[];
+    (q.data||[]).forEach(function(a){
+      if(a.note&&(a.note.indexOf('event:')===0||a.note.indexOf('memo:')===0||a.note.indexOf('del:')===0))return;
+      var k=a.appointment_date+'|'+(a.status==='cancelled'?'c':'v');
+      if(gmap[k]){ if((a.appointment_time||'')<(gmap[k].appointment_time||'')){ gmap[k].appointment_time=a.appointment_time; } if(a.type==='new')gmap[k].type='new'; return; }
+      gmap[k]={appointment_date:a.appointment_date,appointment_time:a.appointment_time,type:a.type,therapist_id:a.therapist_id,status:a.status};
+      rows.push(gmap[k]);
+    });
     var valid=rows.filter(function(a){return a.status!=='cancelled';});
     if(!rows.length){ el.innerHTML='<div style="font-size:12px;color:#b3a08c">尚無就診紀錄</div>'; return; }
     var thName=function(id){ try{ var t=(therapists||[]).find(function(x){return x.id===id;}); return t?t.name:''; }catch(e){ return ''; } };

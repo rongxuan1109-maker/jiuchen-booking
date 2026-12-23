@@ -1051,20 +1051,32 @@ async function upsertPatient(name, phone, date, parts, note){
 // 從所有預約算出每位病患「最近來訪日期」與來訪次數（給篩選/分眾用）
 let patientLastVisit={};   // 'p:電話' 或 'n:姓名' -> {last, count}
 let recencyFilter='';      // '' | '3' | '6' | '12'（最近幾個月）
+let _pvAt=0;             // 上次算完的時間（5 分鐘內不重抓）
 async function loadPatientVisits(){
-  patientLastVisit={};
-  const{data}=await sb.from('appointments').select('patient_name,patient_phone,appointment_date,status,note').limit(10000);
-  (data||[]).forEach(a=>{
-    if(!a.patient_name||a.status==='cancelled')return;
-    if(a.note&&a.note.startsWith('event:'))return;
+  if(Date.now()-_pvAt<300000&&Object.keys(patientLastVisit).length)return;
+  // 單次查詢上限 1000 筆 → 要翻頁抓完；一次看診=同一人同一天（60 分鐘佔兩列只算一次）
+  const PAGE=1000,q=(from)=>sb.from('appointments').select('patient_name,patient_phone,appointment_date,note',from===0?{count:'exact'}:undefined).neq('status','cancelled').order('id').range(from,from+PAGE-1);
+  const first=await q(0);
+  if(first.error||!first.data)return;
+  let rows=first.data;
+  const total=first.count||rows.length,rest=[];
+  for(let f=PAGE;f<total;f+=PAGE)rest.push(q(f));
+  (await Promise.all(rest)).forEach(r=>{if(r.data)rows=rows.concat(r.data);});
+  const map={},seen=new Set();
+  rows.forEach(a=>{
+    if(!a.patient_name)return;
+    if(a.note&&(a.note.startsWith('event:')||a.note.startsWith('memo:')))return;
     const keys=[];
     if(a.patient_phone)keys.push('p:'+a.patient_phone);
     keys.push('n:'+a.patient_name);
     keys.forEach(k=>{
-      if(!patientLastVisit[k])patientLastVisit[k]={last:a.appointment_date,count:1};
-      else{patientLastVisit[k].count++;if(a.appointment_date>patientLastVisit[k].last)patientLastVisit[k].last=a.appointment_date;}
+      const dk=k+'|'+a.appointment_date,isNew=!seen.has(dk);seen.add(dk);
+      const v=map[k]||(map[k]={last:a.appointment_date,count:0});
+      if(isNew)v.count++;
+      if(a.appointment_date>v.last)v.last=a.appointment_date;
     });
   });
+  patientLastVisit=map;_pvAt=Date.now();
 }
 function patientVisitInfo(p){
   return (p.phone&&patientLastVisit['p:'+p.phone])||patientLastVisit['n:'+p.name]||null;
@@ -1298,11 +1310,12 @@ async function loadPatientHistory(p){
   const valid=rows.filter(a=>a.status!=='cancelled');
   const buckets=[['近1月',0,30],['1–3月',30,90],['3–6月',90,180],['半年–1年',180,365],['1年以上',365,9e9]];
   const counts=buckets.map(()=>0);
-  valid.forEach(a=>{const days=Math.floor((new Date()-new Date(a.appointment_date+'T00:00:00'))/86400000);
+  const validDays=[...new Set(valid.map(a=>a.appointment_date))];   // 一天算一次（60 分鐘佔兩列不重複算）
+  validDays.forEach(d=>{const days=Math.floor((new Date()-new Date(d+'T00:00:00'))/86400000);
     for(let i=0;i<buckets.length;i++){if(days>=buckets[i][1]&&days<buckets[i][2]){counts[i]++;break;}}});
   const summary=`<div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px">`+
     buckets.map((b,i)=>`<span style="font-size:11px;padding:3px 8px;border:1px solid var(--border);border-radius:10px;background:${counts[i]?'rgba(124,92,191,.08)':'transparent'};color:${counts[i]?'var(--ink)':'var(--muted)'}">${b[0]} <b style="color:${counts[i]?'#6b4fb0':'var(--muted)'}">${counts[i]}</b></span>`).join('')+`</div>`;
-  el.innerHTML=`<div style="font-size:11px;color:var(--accent);margin-bottom:8px">總共 ${valid.length} 次就診</div>`+summary+
+  el.innerHTML=`<div style="font-size:11px;color:var(--accent);margin-bottom:8px">總共 ${validDays.length} 次就診</div>`+summary+
     rows.slice(0,30).map(a=>{
       const th=a.therapist_id?(therapists.find(t=>t.id===a.therapist_id)||{}).name||'':'不指定';
       const cancelled=a.status==='cancelled';
@@ -3656,6 +3669,6 @@ function dismissA2hs(){
 })();
 </script>
 
-<script src="admin-trk.js?v=79"></script>
+<script src="admin-trk.js?v=80"></script>
 </body>
 </html>

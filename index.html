@@ -332,6 +332,14 @@ body::before{
 .q-plain.o .q-label{background:#f6e3c9;color:#c07a20;}
 .q-plain.b .q-label{background:#e2eef1;color:#4a7680;}
 .q-plain input,.q-plain select,.q-plain textarea{border:none;background:transparent;width:100%;font-family:inherit;font-size:15px;color:var(--ink);outline:none;padding:6px 4px;}
+.q-sec .q-sect{flex-shrink:0;}
+.q-sec .q-proxy{flex:1;min-width:0;margin:0 0 0 4px;padding:7px 12px;font-weight:400;letter-spacing:0;}
+@media (max-width:640px){.q-sec .q-proxy{font-size:12px;line-height:1.5;padding:7px 10px;}.q-sec .q-proxy .q-bang{display:none;}}
+.q-sec .q-proxy{align-items:center;}
+@media (max-width:380px){.q-sec .q-proxy{font-size:11px;padding:7px 8px;}}
+/* 打字的地方都有框,病人才找得到要點哪裡 */
+.q-plain input,.q-plain.b textarea{border:1.5px solid #d8c3a2;border-radius:12px;background:#fff;padding:10px 14px;}
+.q-plain input:focus,.q-plain.b textarea:focus{border-color:#6b8e4e;box-shadow:0 0 0 3px rgba(107,142,78,.15);}
 .q-plain input::placeholder,.q-plain textarea::placeholder{color:rgba(155,138,116,.45);}
 .q-label{font-size:12px;color:var(--ink);margin-bottom:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .q-label .req{color:var(--orange);}
@@ -734,56 +742,6 @@ function startBookable(t){
     }
   }
   return true;
-}
-
-// ===== 出生日期：民國三格(年→月→日)、自動跳格、即時換算西元＋生肖 =====
-const ZODIAC = ['鼠','牛','虎','兔','龍','蛇','馬','羊','猴','雞','狗','豬'];
-function birthBox(){
-  let by='', bm='', bd='', hint='';
-  if(state.birthDate && /^\d{4}-\d{2}-\d{2}$/.test(state.birthDate)){
-    const [Y,M,D] = state.birthDate.split('-').map(Number);
-    by = Y-1911; bm = M; bd = D;
-    hint = `西元 ${Y} 年 ${M} 月 ${D} 日　生肖屬${ZODIAC[((Y-4)%12+12)%12]}`;
-  }
-  const ist = 'text-align:center;padding-left:6px;padding-right:6px';
-  return `
-    <div style="display:flex;align-items:center;gap:6px">
-      <input class="form-input" id="f-by" inputmode="numeric" maxlength="3" data-jump="2" style="${ist}" value="${by}" oninput="onBirthInput(this,'f-bm')"><span style="color:var(--muted);flex-shrink:0">年</span>
-      <input class="form-input" id="f-bm" inputmode="numeric" maxlength="2" style="${ist}" value="${bm}" oninput="onBirthInput(this,'f-bd')"><span style="color:var(--muted);flex-shrink:0">月</span>
-      <input class="form-input" id="f-bd" inputmode="numeric" maxlength="2" style="${ist}" value="${bd}" oninput="onBirthInput(this,null)"><span style="color:var(--muted);flex-shrink:0">日</span>
-    </div>
-    <p id="f-birth-hint" style="margin:6px 0 0;font-size:13px;color:#2e7d32">${hint}</p>`;
-}
-function onBirthInput(el, nextId){
-  const hadSep = /[^0-9]/.test(el.value);              // 打了 / 或空格等分隔 → 直接跳下一格
-  el.value = el.value.replace(/[^0-9]/g,'');
-  const jump = parseInt(el.dataset.jump || el.maxLength, 10);
-  if(nextId && (el.value.length >= jump || (hadSep && el.value.length >= 1))){
-    const n = document.getElementById(nextId); if(n) n.focus();
-  }
-  updateBirth();
-}
-function updateBirth(){
-  const yEl=document.getElementById('f-by'), mEl=document.getElementById('f-bm'), dEl=document.getElementById('f-bd');
-  const hint=document.getElementById('f-birth-hint'); if(!yEl||!hint) return;
-  const y=+yEl.value, m=+mEl.value, d=+dEl.value;
-  const Y=y+1911;
-  // 用 new Date 反查，確認這是真實存在的日期（擋掉 2/31、4/31…）
-  const realDate = (y>0 && m>=1 && m<=12 && d>=1 && d<=31)
-    ? (() => { const dt=new Date(Y, m-1, d); return dt.getFullYear()===Y && dt.getMonth()===m-1 && dt.getDate()===d; })()
-    : false;
-  if(realDate){
-    state.birthDate=`${Y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
-    hint.style.color='#2e7d32';
-    hint.textContent=`西元 ${Y} 年 ${m} 月 ${d} 日　生肖屬${ZODIAC[((Y-4)%12+12)%12]}`;
-  }else{
-    state.birthDate='';
-    hint.style.color='#c0392b';
-    hint.textContent=(yEl.value||mEl.value||dEl.value)
-      ?((y>0&&m>=1&&m<=12&&d>=1&&d<=31)?'這個日期不存在，請確認生日':'請輸入完整的民國年 / 月 / 日')
-      :'';
-  }
-  if(typeof updateBtn==='function') updateBtn();
 }
 
 const LIFF_ID = '2010100504-7lHo8M0R';
@@ -1213,16 +1171,8 @@ function renderForm(el) {
       <span class="q-pill">約 1 分鐘完成</span>
     </div>
 
-    <div class="q-sec"><span class="q-num" style="background:#6b8e4e">1</span>基本資料<span class="q-line"></span></div>
+    <div class="q-sec"><span class="q-num" style="background:#6b8e4e">1</span>基本資料</div>
     <div class="q-three">
-      <div class="q-plain g">
-        <div class="q-label">姓名 <span class="req">*</span></div>
-        <input id="f-name" placeholder="請輸入姓名" value="${state.name}" oninput="state.name=this.value;updateBtn()">
-      </div>
-      <div class="q-plain g stack">
-        <div class="q-label">出生年月日（民國）<span class="req">*</span></div>
-        ${birthBox()}
-      </div>
       <div class="q-plain g">
         <div class="q-label">性別 <span class="req">*</span></div>
         <div class="q-pills" style="margin-top:2px">
@@ -1230,49 +1180,20 @@ function renderForm(el) {
           <div class="q-pillbtn ${state.gender==='女'?'on-yes':''}" style="padding:7px 0" onclick="state.gender='女';${rerender}">女${state.gender==='女'?' ✓':''}</div>
         </div>
       </div>
+      <div class="q-plain g">
+        <div class="q-label">姓名 <span class="req">*</span></div>
+        <input id="f-name" placeholder="請輸入姓名" value="${state.name}" oninput="state.name=this.value;updateBtn()">
+      </div>
+      <div class="q-plain g">
+        <div class="q-label">聯絡電話 <span class="req">*</span></div>
+        <input id="f-phone" type="tel" placeholder="09xx-xxx-xxx" value="${state.phone}" oninput="state.phone=this.value;updateBtn()">
+      </div>
     </div>
     ${state.savedInfo?`<p class="notice" style="margin:-4px 2px 10px;color:var(--warm);position:relative;z-index:1">✓ 已帶入您上次的資料，如有變動可直接修改</p>`:''}
-    <div class="q-plain g">
-      <div class="q-label">聯絡電話 <span class="req">*</span></div>
-      <input id="f-phone" type="tel" placeholder="09xx-xxx-xxx" value="${state.phone}" oninput="state.phone=this.value;updateBtn()">
-    </div>
 
-    <div class="q-sec"><span class="q-num" style="background:#d98a2b">2</span>不適狀況<span class="q-line"></span></div>
-    <div class="q-plain o">
-      <div class="q-label">主要不適部位 <span class="req">*</span><span class="q-eg">例：右肩、下背、左膝</span></div>
-      <input id="f-area" placeholder="直接打字輸入" value="${String(state.discomfortArea||'').replace(/"/g,'&quot;')}" oninput="state.discomfortArea=this.value;updateBtn()">
-    </div>
-    <div class="q-two">
-      <div class="q-plain o">
-        <div class="q-label">不適時間多久了？<span class="req">*</span></div>
-        <select id="f-dur" onchange="state.discomfortDuration=this.value;updateBtn()">
-          <option value="">請選擇...</option>
-          <option ${state.discomfortDuration==='1週內'?'selected':''}>1週內</option>
-          <option ${state.discomfortDuration==='1個月內'?'selected':''}>1個月內</option>
-          <option ${state.discomfortDuration==='3個月內'?'selected':''}>3個月內</option>
-          <option ${state.discomfortDuration==='超過3個月'?'selected':''}>超過3個月</option>
-        </select>
-      </div>
-      <div class="q-plain o">
-        <div class="q-label">曾接受過物理治療？<span class="req">*</span></div>
-        <div class="q-pills">
-          <div class="q-pillbtn ${state.previousPT==='是'?'on-yes':''}" onclick="state.previousPT='是';${rerender}">是${state.previousPT==='是'?' ✓':''}</div>
-          <div class="q-pillbtn ${state.previousPT==='否'?'on-yes':''}" onclick="state.previousPT='否';${rerender}">否${state.previousPT==='否'?' ✓':''}</div>
-        </div>
-      </div>
-    </div>
-    <div class="q-plain o">
-      <div class="q-label">是否有手術史？</div>
-      <div class="q-pills">
-        <div class="q-pillbtn ${state.surgeryHistory==='是'?'on-no':''}" onclick="state.surgeryHistory='是';${rerender}">是${state.surgeryHistory==='是'?' ✓':''}</div>
-        <div class="q-pillbtn ${state.surgeryHistory==='否'?'on-no':''}" onclick="state.surgeryHistory='否';${rerender}">否${state.surgeryHistory==='否'?' ✓':''}</div>
-      </div>
-    </div>
-
-    <div class="q-sec"><span class="q-num" style="background:#5b8a94">3</span>其他說明（選填）<span class="q-line"></span></div>
-    <div class="q-proxy"><span class="q-bang">!</span><span>幫年長者或親友預約，請在下方註明代約人的姓名、關係、電話，謝謝 🙏</span></div>
+    <div class="q-sec"><span class="q-num" style="background:#d98a2b">2</span><span class="q-sect">不適狀況</span><div class="q-proxy"><span class="q-bang">!</span><span>代約人請留姓名、關係、電話</span></div></div>
     <div class="q-plain b">
-      <textarea rows="3" placeholder="其他症狀、特殊需求或代約人資訊" oninput="state.otherNotes=this.value">${state.otherNotes}</textarea>
+      <textarea rows="3" placeholder="簡單敘述部位跟症狀、特殊需求或代約人資訊" oninput="state.otherNotes=this.value">${state.otherNotes}</textarea>
     </div>
 
     <div class="btn-row" style="position:relative;z-index:1">
@@ -1288,7 +1209,7 @@ function updateBtn() {
   if (!btn) return;
   const isNew = state.type === 'new';
   const ok = state.name && state.phone &&
-    (!isNew || (state.birthDate && state.gender && state.discomfortArea && state.discomfortDuration && state.previousPT));
+    (!isNew || state.gender);
   btn.disabled = !ok;
 }
 
@@ -1307,11 +1228,6 @@ function renderConfirm(el) {
   ].filter(Boolean);
 
   const isNew = state.type === 'new';
-  let mgBirth = '';
-  if (state.birthDate && /^\d{4}-\d{2}-\d{2}$/.test(state.birthDate)) {
-    const [Y,M,D] = state.birthDate.split('-').map(Number);
-    mgBirth = `民國 ${Y-1911} 年 ${M} 月 ${D} 日`;
-  }
   el.innerHTML = `
   <div class="card q-card">
     <div class="q-deco1"></div><div class="q-deco2"></div>
@@ -1338,7 +1254,6 @@ function renderConfirm(el) {
       ${isNew?`
       <div class="cf-trio">
         <div><span class="cf-lbl">姓名</span><span class="cf-val">${state.name}</span></div>
-        <div><span class="cf-lbl">出生年月日</span><span class="cf-val">${mgBirth||'—'}</span></div>
         <div><span class="cf-lbl">性別</span><span class="cf-val">${state.gender||'—'}</span></div>
       </div>`:`
       <div class="cf-row"><span class="cf-lbl">姓名</span><span class="cf-val">${state.name}</span></div>`}

@@ -1,14 +1,14 @@
 /* 九辰後台・外殼:登入、上方列、換頁、搜尋、治療師籤、統計、深色、提示、彈窗開關。
    ★最後載入:檔尾有開機動作,會用到前面所有檔。畫面只用 style.css 的 class 與 UI 小元件。 */
 
-function _enterApp(){
+function _enterApp(){ boardStart();
   document.getElementById('loginScreen').hidden=true;
   document.getElementById('appBody').hidden=false;
   document.getElementById('mainContent').innerHTML=UI.loading('載入中');
   loadData();
   setTimeout(()=>{if(!patients.length)loadPatients();},2500);   // 空檔先抓病人名單,第一次搜尋就不用等
 }
-function _showLogin(){
+function _showLogin(){ document.getElementById('boardPanel').hidden=true;
   document.getElementById('loginScreen').hidden=false;
   document.getElementById('appBody').hidden=true;
 }

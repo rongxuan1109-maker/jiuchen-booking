@@ -18,6 +18,7 @@ const UI=(()=>{
     check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
     ban:'<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>',
     note:'<rect x="5" y="4.5" width="14" height="16" rx="2.5"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 15h5"/>',
+    edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
     doc:'<path d="M7 3.5h7l4 4v13H7zM14 3.5v4h4M9.5 12h5M9.5 16h5"/>',
     search:'<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
     wifi:'<path d="M4 9.5a12 12 0 0 1 16 0M7 13a7.5 7.5 0 0 1 10 0M10 16.3a3 3 0 0 1 4 0M4 4l16 16"/>',

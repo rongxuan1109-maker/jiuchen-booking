@@ -197,7 +197,7 @@ function _joinScore(g,y,rows){   // y 接在 g 後面合不合理:0=不接,越�
     if(s!==t)return same&&(!s||!t)?3:0;
     const max=_cont(h)?Math.max(1,cap-1):Math.max(2,cap), full=n>=max;   // 看不出幾格的當 2 格(60 分)來排先後
     if(full&&!same&&(diff||cap>1))return 0;
-    return 8+(full?0:8)+(same?4:0)+(!G===!K?1:0);
+    return 8+(full?same&&!cap?6:0:8)+(same?4:0)+(!G===!K?1:0);   // 看不出幾格的(初診)超過 2 格也可能是 90 分以上:同編號的那筆還接得上,就排在不同編號、還沒滿的前面
   }
   if(!s&&same)return 6;
   const flip=same&&s===t&&g.every(_cont);   // 以前拖亂的:（續）跑到開頭前面,同編號、同文字還是同一筆
@@ -274,7 +274,7 @@ async function enterApp(){
   applyTheme();
   curDate=new Date(); seenToday=todayStr(); switchTab('today');                 // 外框與骨架馬上出來；治療師、班表、今日預約同時查
   CKEYS.forEach(c=>{ if(!thReady[c]) loadTh(c).catch(()=>{}); });
-  startRealtime();
+  startRealtime(); boardStart();
   fixLeftover().then(paintBg);                            // 上次關掉 App 前沒取消成功的舊時段，補做
 }
 
@@ -540,7 +540,8 @@ function openSheet(html,kind,owner){
 function closeSheet(){
   const bg=$('sheetHost').querySelector('.sheet-bg:not(.closing)'); if(!bg)return;
   if(document.activeElement&&bg.contains(document.activeElement)) document.activeElement.blur();
-  bg.classList.remove('on'); bg.classList.add('closing'); sheetOwner=null; setTimeout(()=>bg.remove(),260);
+  const own=sheetOwner; bg.classList.remove('on'); bg.classList.add('closing'); sheetOwner=null; setTimeout(()=>bg.remove(),260);
+  if(own&&own.closed) setTimeout(own.closed,0);            // 這張面板關上後要做的事(白板:確認已告知)
   if(seenToday!==todayStr()){ rollDay(); _rtPending=true; }
   if(_rtPending){ _rtPending=false; paintBg(); syncView(); }
 }

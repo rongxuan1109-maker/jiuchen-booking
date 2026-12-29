@@ -135,7 +135,7 @@ function _joinScore(g,y,rows){   // y 接在 g 後面合不合理:0=不接,越�
     if(s!==t)return same&&(!s||!t)?3:0;
     const max=_cont(h)?Math.max(1,cap-1):Math.max(2,cap), full=n>=max;   // 看不出幾格的當 2 格(60 分)來排先後
     if(full&&!same&&(diff||cap>1))return 0;
-    return 8+(full?0:8)+(same?4:0)+(!G===!K?1:0);
+    return 8+(full?same&&!cap?6:0:8)+(same?4:0)+(!G===!K?1:0);   // 看不出幾格的(初診)超過 2 格也可能是 90 分以上:同編號的那筆還接得上,就排在不同編號、還沒滿的前面
   }
   if(!s&&same)return 6;
   const flip=same&&s===t&&g.every(_cont);   // 以前拖亂的:（續）跑到開頭前面,同編號、同文字還是同一筆

@@ -212,9 +212,21 @@ async function renderDayTimeline(){
     if(si>=0) html+=`<div class="tl-sel"${UI.vars({top:si*H+'px',h:n*H+'px'})}></div>`;
   }
   wrap.innerHTML=html;
+  const du=document.getElementById('na-tl-dur'), dn=startSel&&endSel?slotRange(startSel,endSel).length:0;   // 卡片外面的時長小標籤:按了跟左邊「30分」「60分」是同一個函式
+  if(du) du.innerHTML=dn?[30,60].map(m=>UI.chip({label:m+'分',on:dn*30===m,onclick:`naSetDur(${m})`})).join(''):'';
   wrap.onmousedown=tlMouseDown;   // 在時間軸上按著拖曳，選一段時間（開始→結束）
   // 剛打開或換了一天:捲到表單上的開始時間,讓選取的那一段落在可視範圍中間偏上(沒選時間就從 08:00 起);同一天重畫不跳位置
   const sc=document.getElementById('na-daytl-scroll'); if(sc&&sc.dataset.ds!==ds){sc.dataset.ds=ds;const si=T.indexOf(startSel); sc.scrollTop=si>=0?Math.max(0,si*H-Math.round(sc.clientHeight*.3)):0;}
+  _tlDurAt(T.indexOf(startSel),dn); if(sc)sc.onscroll=()=>_tlDurAt();
+}
+/* 時長小標籤貼在卡片外面的右邊,跟著虛線框走(捲動也跟);框靠近最下面時往上收,整個才看得到;框捲出畫面或沒選時間就不出現。不給參數=位置不變、只重算捲動 */
+let _tlDurBox=[-1,0];
+function _tlDurAt(i,n){
+  if(i!==undefined)_tlDurBox=[i,n]; [i,n]=_tlDurBox;
+  const el=document.getElementById('na-tl-dur'), sc=document.getElementById('na-daytl-scroll'), bd=document.getElementById('na-daytl-body'); if(!el||!sc||!bd)return;
+  const y=bd.offsetTop-sc.scrollTop+i*_TL_H, a=sc.offsetTop, b=a+sc.clientHeight;
+  el.classList.toggle('gone',i<0||!n||y+n*_TL_H<=a||y>=b);
+  el.style.setProperty('--top',Math.max(a,Math.min(y,b-el.offsetHeight))+'px');
 }
 // 在時間軸上拖曳選時段：按住=起點，拖到=終點，放開→自動填開始/結束（單點=保留原時長）
 let _tlDrag=null, _naTL=TIMES;   // _naTL=當日預約面板現在畫的那幾格
@@ -228,7 +240,7 @@ function _tlDrawSel(){
   const lo=Math.min(_tlDrag.a,_tlDrag.b), hi=Math.max(_tlDrag.a,_tlDrag.b);
   let el=document.getElementById('na-tl-selbox');
   if(!el){ el=document.createElement('div'); el.id='na-tl-selbox'; el.className='tl-sel'; wrap.appendChild(el); }
-  el.style.setProperty('--top',(lo*_TL_H)+'px'); el.style.setProperty('--h',((hi-lo+1)*_TL_H)+'px');
+  el.style.setProperty('--top',(lo*_TL_H)+'px'); el.style.setProperty('--h',((hi-lo+1)*_TL_H)+'px'); _tlDurAt(lo,hi-lo+1);
 }
 /* 預約表單裡的「取消此預約」:確認窗按「確定」才關表單(跟原本一樣:先送出、馬上關);按「取消」表單留著、填的還在。
    core.js 的 cancelAppt 不改:它一開頭就問確認,這裡只記下那一次的回答 */
@@ -341,7 +353,7 @@ function openNewApptAt(date, time, edit){
         <div class="tl-h"><b id="na-daytl-head"></b></div>
         <div class="tl-scroll" id="na-daytl-scroll"><div class="tl-body" id="na-daytl-body"></div></div>
         <div class="tl-f"><div class="grow">點空白處帶入時間，可拖一段</div></div>
-    </div></div>`;
+    </div><div class="chips col tl-dur gone" id="na-tl-dur"></div></div>`;
   UI.mount(UI.modalHtml({
     title:edit?'預約詳情':'新增預約', size:'l', cls:'at-top', bodyCls:'panes p3', body:left+right,
     primary:{label:edit?'確認修改':'確認新增', onclick:edit?`submitEditAppt(${edit.id})`:'submitNewAppt()'},

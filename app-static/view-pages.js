@@ -39,11 +39,13 @@ function paintMore(){
     <div class="card list">
       ${item('clock','排班（網路釋出時段）','設定病人在網路上可以約的時段','openSlotEditor()')}
       ${item('ban','標記休診／記事','休診會擋預約；記事只記一筆、不擋','openEventSheet()')}
+      ${item('edit','白板',bdSay(),'openBoard()').replace('class="li"','class="li" id="bdRow"')}
       ${item('today','回今日班表','',"switchTab('today')")}
       ${item('moon','深色模式',darkSay(),'moreDark(this)')}
       ${item('logout','登出','','doLogout()','danger')}
     </div>
     <div class="foot">${activeClinics().map(c=>cl(c).full+' '+cl(c).phone).join('<br>')}<br>治療師後台（兩家版）</div>`);
+  bdMark();
   const t=todayStr(), w=weekOf(new Date()), a=rowsOf(t,t), b=rowsOf(w[0],w[1]);
   if(a) setT('stToday',String(groupAppts(a).length));
   if(b) setT('stWeek',String(groupAppts(b).length));

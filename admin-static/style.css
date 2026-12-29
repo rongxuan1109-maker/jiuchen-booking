@@ -333,7 +333,7 @@ button.li:hover{background:var(--faint)}
 select.in{appearance:none;-webkit-appearance:none;padding-right:var(--sp-6);background-image:var(--arrow);background-repeat:no-repeat;background-position:right 14px center;cursor:pointer}
 textarea.in{height:auto;min-height:96px;padding:var(--sp-2) var(--sp-3);line-height:var(--lh);resize:vertical}
 .board-w{position:fixed;z-index:4000;top:calc(var(--top) + var(--sp-4));right:var(--x,var(--sp-5));bottom:var(--sp-5);width:400px;max-width:calc(100vw - 2*var(--sp-5));animation:rise .24s ease-out}   /* 白板:浮在整個系統最上層(彈窗、收據之上),不佔版面 */
-.board-w>.in{height:100%;border:1.5px solid var(--brand);padding:var(--sp-4);border-radius:var(--r-3);box-shadow:var(--sh2);resize:none}
+.board-w>.in{height:100%;border:1.5px solid var(--brand);padding:var(--sp-4);border-radius:var(--r-3);box-shadow:var(--sh2);resize:none;cursor:default}   /* 指標用箭頭:打字用的細直線在全白底上看不清楚 */
 .board-w>.in{padding-bottom:calc(var(--ctl-s) + 2 * var(--sp-4))}
 .board-w>.btn{position:absolute;right:var(--sp-4);bottom:var(--sp-4)}
 @media print{.board-w{display:none}}

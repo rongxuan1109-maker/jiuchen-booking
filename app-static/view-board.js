@@ -26,7 +26,7 @@ CKEYS.forEach(c=>{ bd[c]=makePad((window.PREVIEW_MODE?'boardPreview_':'board_')+
   ack:v=>bdAsk(c,t=>t.update({seen:v}).eq('id',1).select(BD_COLS)) },
   bad=>toast(bad?'白板還沒存到，連上網路會自動再存':'白板已存好'),(n,can)=>{ bdNew[c]=n; bdMark(); const r=$('bdRemind'); if(r&&sheetOwner&&sheetOwner.board===c) r.hidden=!can; }); });
 function openBoard(){
-  const c=view; openSheet(UI.sheet({title:'白板',tags:UI.clinicTag(c)+'<button type="button" class="btn s" id="bdRemind" onclick="bdRemind()" hidden>開啟提醒</button>',body:'<textarea class="in board" id="bdText" aria-label="白板" spellcheck="false"></textarea>'}),'board',{board:c,closed:()=>{ if(bd[c].ask()&&confirm('白板有新內容，請確認已告知同仁。\n\n按「確定」：驚嘆號將消失（所有電腦和手機）\n按「取消」：驚嘆號留著')) bd[c].ack().then(ok=>{ if(!ok) toast('連線中斷，驚嘆號先留著，請再打開白板確認一次'); }); }});
+  const c=view; openSheet(UI.sheet({title:'白板',tags:UI.clinicTag(c)+'<button type="button" class="btn s" id="bdRemind" onclick="bdRemind()" hidden>開啟提醒</button>',body:'<textarea class="in board" id="bdText" aria-label="白板" spellcheck="false"></textarea>'}),'board',{board:c,closed:()=>{ bd[c].unbind(); if(bd[c].ask()&&confirm('白板有新內容，請確認已告知同仁。\n\n按「確定」：驚嘆號將消失（所有電腦和手機）\n按「取消」：驚嘆號留著')) bd[c].ack().then(ok=>{ if(!ok) toast('連線中斷，驚嘆號先留著，請再打開白板確認一次'); }); }});
   bd[c].bind($('bdText')); bd[c].run();
 }
 /* 「開啟提醒」:驚嘆號重新亮起(所有電腦和手機) */

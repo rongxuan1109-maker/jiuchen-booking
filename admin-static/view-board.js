@@ -20,6 +20,7 @@ function toggleBoard(){
   if(open)p.innerHTML='<textarea class="in" aria-label="白板" spellcheck="false"></textarea><button type="button" class="btn s" id="boardRemind" onclick="boardRemind()" hidden>開啟提醒</button>';
   p.hidden=!open; b.setAttribute('aria-expanded',String(open)); _bdPlace(); if(open)BOARD.bind(p.firstElementChild); BOARD.run();
   if(open)return;
+  BOARD.unbind();
   if(inside)b.focus();
   if(BOARD.ask()&&confirm('白板有新內容，請確認已告知同仁。\n\n按「確定」：驚嘆號將消失（所有電腦和手機）\n按「取消」：驚嘆號留著'))BOARD.ack().then(ok=>{ if(!ok)showToast('連線中斷，驚嘆號先留著，請再打開白板確認一次'); });
 }

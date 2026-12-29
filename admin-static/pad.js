@@ -29,7 +29,7 @@ function padMerge(base,mine,theirs){
 /* 驚嘆號:資料庫的 seen=有人確認告知過的那幾行;內容裡有不在 seen 的行就 news(true),所有裝置看到的都一樣;第二個值=可不可以「開啟提醒」(有字、而且現在沒亮)。
    db.ack(字)=寫入 seen。這次打開之後自己打的行記在 mine:關上時不用自己確認,驚嘆號留給同事看 */
 function makePad(key,db,say,news){
-  let ta=null, text='', base='', at=null, sent=[], busy=false, typing=false, bad=false, told=false, fails=0, t=0, seen='', had=false, mine=new Set();
+  let ta=null, text='', base='', at=null, sent=[], busy=false, typing=false, bad=false, told=false, fails=0, t=0, seen='', mine=new Set();
   try{ const d=JSON.parse(localStorage.getItem(key)||'null'); if(d&&typeof d.text==='string'&&typeof d.base==='string'&&d.at) { ({text,base,at}=d); sent=d.sent||[]; } }catch(e){}
   const dirty=()=>text!==base;
   let kept=dirty();
@@ -39,8 +39,8 @@ function makePad(key,db,say,news){
     const s=at(ta.selectionStart), e=at(ta.selectionEnd), y=ta.scrollTop; ta.value=v; if(document.activeElement===ta) ta.setSelectionRange(s,e); ta.scrollTop=y;
   }
   const rows=v=>v.split('\n').map(x=>x.trim()).filter(Boolean);
-  const unread=()=>{ const o=new Set(rows(seen)); return rows(base).filter(x=>!o.has(x)); };
-  function tell(){ const n=unread().length>0; had=n; news(n,!n&&rows(base).length>0); }
+  const unread=v=>{ const o=new Set(rows(seen)); return rows(v).filter(x=>!o.has(x)); };
+  function tell(){ const n=unread(text).length>0; news(n,!n&&rows(text).length>0); }
   async function mark(v){                                  // 改「確認過哪幾行」;沒存到就還原
     const old=seen; seen=v; tell();
     try{ const r=await db.ack(v); if(!r) throw 0; seen=r.seen; tell(); return true; }catch(e){ seen=old; tell(); return false; }
@@ -70,19 +70,20 @@ function makePad(key,db,say,news){
   }
   return {
     dirty, run,
-    ask:()=>unread().some(x=>!mine.has(x)),                 // 關上之前:有沒有別人寫的、還沒人確認過的
+    ask:()=>unread(base).some(x=>!mine.has(x)),                 // 關上之前:有沒有別人寫的、還沒人確認過的
     /* 確認已告知:現在看到的(自己剛打的除外)都算確認過 */
     ack:()=>{ const o=rows(seen); return mark(rows(base).filter(x=>!mine.has(x)||o.includes(x)).join('\n')); },
     /* 開啟提醒:全部當成還沒確認,驚嘆號再亮起來;按的人自己關上時不用問 */
-    remind:()=>{ rows(base).forEach(x=>mine.add(x)); return mark(''); },
+    remind:()=>{ rows(text).forEach(x=>mine.add(x)); return mark(''); },
     bind(el){                                              // 把畫面上那張紙接上來
       ta=el; typing=false; mine=new Set(); ta.value=text; state();
-      ta.addEventListener('compositionstart',()=>{ typing=true; });
-      ta.addEventListener('compositionend',()=>{ typing=false; text=ta.value; keep(); later(800); });
-      ta.addEventListener('input',()=>{ text=ta.value; keep(); if(!typing) later(800); });
-      ta.addEventListener('blur',()=>{ typing=false; text=ta.value; keep(); if(dirty()) run(); });
+      const live=f=>()=>{ if(ta===el) f(); };               // 收起來之後,舊的那張不再理會
+      el.addEventListener('compositionstart',live(()=>{ typing=true; }));
+      el.addEventListener('compositionend',live(()=>{ typing=false; text=el.value; keep(); tell(); later(800); }));
+      el.addEventListener('input',live(()=>{ text=el.value; keep(); tell(); if(!typing) later(800); }));   // 驚嘆號一打字就亮,不等存好
+      el.addEventListener('blur',live(()=>{ typing=false; text=el.value; keep(); tell(); if(dirty()) run(); }));
     },
-    unbind(){ ta=null; typing=false; if(dirty()) run(); }
+    unbind(){ if(ta) text=ta.value; ta=null; typing=false; keep(); tell(); if(dirty()) run(); }
   };
 }
 /* 預覽用:記憶體裡的一張紙,不連任何資料庫 */

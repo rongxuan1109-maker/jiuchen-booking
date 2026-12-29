@@ -18,7 +18,7 @@ function applyTheme(){
   if(seg.children.length){ CKEYS.forEach((k,i)=>seg.children[i].classList.toggle('on',view===k)); return; }
   seg.innerHTML=CKEYS.map(k=>`<button class="${view===k?'on':''}" onclick="setView('${k}')">${cl(k).name}</button>`).join('');
 }
-function setView(v){ if(v===view||!CLINICS[v])return; view=v; try{localStorage.setItem('clinicView',v);}catch(e){} applyTheme(); switchTab(curTab); }
+function setView(v){ if(v===view||!CLINICS[v])return; view=v; try{localStorage.setItem('clinicView',v);}catch(e){} applyTheme(); bdMark(); switchTab(curTab); }
 
 const SHIFT_SLOTS={am:['09:00','09:30','10:00','10:30','11:00'],pm:['15:00','15:30','16:00','16:30','17:00'],eve:['18:00','18:30','19:00','19:30','20:00']};
 const ALL_SLOTS=[...SHIFT_SLOTS.am,...SHIFT_SLOTS.pm,...SHIFT_SLOTS.eve];

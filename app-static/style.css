@@ -139,6 +139,7 @@ svg.ic.l{width:26px;height:26px}
 #app{display:none;flex-direction:column;position:relative;height:100dvh;max-width:var(--page);margin:0 auto;background:var(--bg)}
 .top{flex:none;position:relative;z-index:20;display:flex;align-items:center;gap:var(--sp-2);min-height:calc(var(--top) + var(--safe-t));padding:calc(var(--safe-t) + var(--sp-1)) max(var(--sp-4),var(--safe-r)) var(--sp-1) max(var(--sp-4),var(--safe-l));background:var(--pan);border-bottom:3px solid var(--clinic)}
 .top-t{font-size:var(--fs-4);font-weight:var(--w3);line-height:1.3;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top>.grow{flex:0 1 auto}                                               /* 標題多寬就多寬,「白板」鈕緊跟在日期旁邊 */
 .top-s{font-size:var(--fs-1);line-height:var(--lh);color:var(--t3)}
 .top-s:empty{display:none}                                           /* 沒有第二行小字的頁:標題自己置中,跟右邊的切換鈕對齊 */
 main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
@@ -152,11 +153,9 @@ main{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scro
 .tab{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-0);height:52px;border:0;border-radius:var(--r-2);background:none;color:var(--t3);font-size:var(--fs-1);transition:transform .12s ease-out,opacity .12s ease-out}
 .tab svg.ic{width:24px;height:24px;vertical-align:0}
 .tab.on{background:var(--soft);color:var(--brand-d);font-weight:var(--w2)}
-/* 有新內容:紅色驚嘆號(「更多」鈕在圖示右上、白板那一列在箭頭前面) */
-.tab.new,.li.new{position:relative}
-.tab.new::after,.li.new::after{content:"!";position:absolute;width:18px;height:18px;border-radius:50%;background:var(--news);color:#fff;font-size:var(--fs-1);font-weight:var(--w2);line-height:18px;text-align:center}
-.tab.new::after{top:var(--sp-0);left:calc(50% + var(--sp-2))}
-.li.new::after{top:calc(50% - 9px);right:calc(var(--sp-6) + var(--sp-2))}
+/* 有新內容:右上角一顆紅色驚嘆號(上方「白板」鈕、另一間的切換鈕) */
+.btn.new,.seg button.new{position:relative}
+.btn.new::after,.seg button.new::after{content:"!";position:absolute;top:calc(-1 * var(--sp-1));right:calc(-1 * var(--sp-1));width:18px;height:18px;border-radius:50%;background:var(--news);color:#fff;font-size:var(--fs-1);font-weight:var(--w2);line-height:18px;text-align:center}
 .tab.pressed,.tab:active{opacity:.5;transform:scale(.94);transition:none}
 /* 右下角的新增鈕(只在今日頁) */
 .fab{display:none;align-items:center;justify-content:center;position:absolute;right:max(var(--sp-4),var(--safe-r));bottom:calc(var(--tab) + var(--safe-b) + var(--sp-4));z-index:25;width:56px;height:56px;border:0;border-radius:50%;background:var(--fill);color:#fff;box-shadow:var(--sh3),var(--sh2);transition:transform .12s ease-out}
@@ -496,6 +495,11 @@ html[data-clinic="zs"] .brand-mark span{display:block}
   .login{justify-content:flex-start}
   .brand-mark{display:none}
 }
+@media(max-width:389px){                                           /* 比較窄的手機:上方列縮一點,標題才不會被切掉 */
+  .top-t{font-size:var(--fs-3);letter-spacing:0}
+  .top>.btn{padding:0 var(--sp-2)}
+  .seg button{min-width:44px;padding:0 var(--sp-2)}
+}
 @media(max-width:374px){                                           /* 窄手機:日期鈕收掉小圖示,字才放得下 */
   .date-b{gap:var(--sp-1);padding:0 var(--sp-1)}
   .date-b>.tile{display:none}
@@ -504,7 +508,7 @@ html[data-clinic="zs"] .brand-mark span{display:block}
   .time-cells{grid-template-columns:repeat(4,1fr)}
   .time-raw>.time-cells{grid-template-columns:repeat(2,1fr)}
   .pair{grid-template-columns:1fr}
-  .top-t{font-size:var(--fs-3);letter-spacing:0}
   .date-t b svg.ic{display:none}
-  .seg button{min-width:44px;padding:0 var(--sp-2)}
+  .top{gap:var(--sp-1);padding-left:var(--sp-3);padding-right:var(--sp-3)}
+  .top>.btn{padding:0 var(--sp-1)}
 }

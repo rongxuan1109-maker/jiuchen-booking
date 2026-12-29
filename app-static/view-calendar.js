@@ -24,7 +24,7 @@ function paintToday(){
     <div id="todayList"></div>`;
   }
   // 左上標題跟著看的日期走：今天=「今日」，其他天=該日期（避免翻到別天還寫今日誤導）
-  setT('topTitle',isToday?`今日 ${curDate.getMonth()+1}/${curDate.getDate()}`:`${curDate.getMonth()+1}月${curDate.getDate()}日（${WD[curDate.getDay()]}）`);
+  setT('topTitle',isToday?`今日 ${curDate.getMonth()+1}/${curDate.getDate()}`:`${curDate.getMonth()+1}/${curDate.getDate()}（${WD[curDate.getDay()]}）`);
   setH($('dayCur'),`<div class="date-b">${UI.tile('calendar','s')}<div class="date-t"><b>${curDate.getMonth()+1}月${curDate.getDate()}日${UI.icon('down','s')}</b><small>星期${WD[curDate.getDay()]}</small></div>${isToday?UI.tag('本日')+'</div>':'</div><button type="button" class="btn s" onclick="goToday()">回今天</button>'}`);
   if(_calKey!==view+ds){ _calKey=view+ds; hideCal(); }   // 換日/換診所才收小月曆，背景更新不收
   const rows=thOk()?rowsOf(ds,ds):null; $('todayList').dataset.k=view+'|'+ds+(rows?'':'|wait');

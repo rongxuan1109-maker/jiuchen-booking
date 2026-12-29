@@ -14,11 +14,11 @@ async function bdAsk(c,make){                               // 通行證過期�
   let t; const late=new Promise((_,rej)=>{ t=setTimeout(()=>rej(new Error('連線逾時')),READ_TIMEOUT); });
   try{ return await Promise.race([run,late]); } finally{ clearTimeout(t); run.catch(()=>{}); }
 }
-/* 有還沒人確認告知過的內容:「更多」鈕和白板那一列出現紅色驚嘆號;看完關上時問一次,確認了所有裝置才一起消失 */
-const bdNew={}, bdSay=()=>{ const l=CKEYS.filter(c=>bdNew[c]).map(c=>cl(c).name); return l.length?l.join('、')+'有新內容':'大家共用的記事，不會跟著日期換掉'; };
+/* 有還沒人確認告知過的內容:這間的亮在上方「白板」鈕,另一間的亮在那間的切換鈕;看完關上時問一次,確認了所有裝置才一起消失 */
+const bdNew={};
 function bdMark(){
-  const any=CKEYS.some(c=>bdNew[c]), b=$('bdRow'); document.querySelector('.tab[data-tab=more]').classList.toggle('new',any);
-  if(b){ b.classList.toggle('new',any); b.querySelector('small').textContent=bdSay(); }
+  $('boardBtn').classList.toggle('new',!!bdNew[view]);
+  CKEYS.forEach((c,i)=>{ const b=$('clinicSeg').children[i]; if(b) b.classList.toggle('new',c!==view&&!!bdNew[c]); });
 }
 const bd={}, bdOn={}, BD_COLS='content,updated_at,tags,seen';
 CKEYS.forEach(c=>{ bd[c]=makePad((window.PREVIEW_MODE?'boardPreview_':'board_')+c,window.PREVIEW_MODE?padDemo():{

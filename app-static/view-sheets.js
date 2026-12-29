@@ -15,13 +15,15 @@ function openApptDetail(c,id){
   const g=findGroup(dayRows(),c,id);
   if(!g.length)return; const a=g[0]; const dur=g.length*30; const t=hm(a.appointment_time); const sb=SB[c];
   const me=openSheet(UI.sheet({
-    title:esc(a.patient_name||'（無名）'),
+    title:`<span class="no" id="pNo"></span>${esc(a.patient_name||'（無名）')}`,
     tags:`${a.type==='new'?UI.tag('初診','new'):UI.tag('複診','return')}${UI.clinicTag(c)}`,
     sub:`${dur} 分鐘 · ${a.line_user_id?'LINE 已綁定':'LINE 未綁定'}<br>${UI.icon('phone','s')} <span id="pMeta">${esc(a.patient_phone||'—')}</span>`,
     body:`<div class="rows lined">${UI.info('日期',`${a.appointment_date}（${WD[parseDate(a.appointment_date).getDay()]}）`)}${UI.info('時間',`${t} – ${addMin(t,dur)}`)}${UI.info('治療師',thName(a.therapist_id,c))}${a.symptoms?UI.info('不適部位',partsText(a.symptoms)):''}${proxyOf(a.note,c)?UI.info('代約',proxyOf(a.note,c)+' 治療師'):''}${noteText(a.note)?UI.info('備註',noteText(a.note)):''}</div>
       ${a.type==='new'?`<button type="button" class="btn block" onclick="openIntakeSheet('${c}',${a.id})">${UI.icon('note')}初診問卷</button>`:''}`,
-    foot:UI.foot({danger:`<button type="button" class="btn danger" id="cxBtn" onclick='cancelGroup("${c}",${a.id})'>取消預約</button>`,main:`<button type="button" class="btn primary" onclick='openEdit("${c}",${a.id})'>編輯</button>`})
+    foot:UI.foot({danger:`<button type="button" class="btn danger" id="cxBtn" onclick='cancelGroup("${c}",${a.id})'>取消預約</button>`,extra:`<button type="button" class="btn" onclick='openEdit("${c}",${a.id})'>編輯</button>`,main:`<button type="button" class="btn primary" onclick='bookNext("${c}",${a.id})'>約下次</button>`})
   }),'detail');
+  // 病歷號:背景查,放名字前面。同名的檔號碼不一致(可能是兩個人)就不顯示
+  if(a.patient_name) (async()=>{ try{ const {data}=await sb.from('patients').select('*').eq('name',a.patient_name).limit(20); const s=new Set((data||[]).map(p=>p.chart_no||'')), n=$('pNo'); if(n&&s.size===1&&sheetOwner===me) n.textContent=[...s][0]; }catch(e){} })();
   // 生日背景撈取：初診問卷優先，沒有才用病歷表（兩邊同時查）
   (async()=>{
     let bd=null;
@@ -81,7 +83,7 @@ async function openPatient(p){
   const c=p._c||view;
   const me=openSheet(UI.sheet({
     title:esc(p.name), tags:UI.clinicTag(c), sub:UI.icon('phone','s')+' '+esc(p.phone||'（無電話）'),
-    body:`<div class="rows lined">${p.first_visit?UI.info('初診日',p.first_visit):''}${p.body_parts&&p.body_parts.length?UI.info('不適部位',p.body_parts.map(partsText).join('、')):''}${noteText(p.note)?UI.info('備註',noteText(p.note)):''}</div>
+    body:`<div class="rows lined">${p.chart_no!==undefined?UI.info('病歷號',p.chart_no||'—'):''}${p.first_visit?UI.info('初診日',p.first_visit):''}${p.body_parts&&p.body_parts.length?UI.info('不適部位',p.body_parts.map(partsText).join('、')):''}${noteText(p.note)?UI.info('備註',noteText(p.note)):''}</div>
       <div id="pHistory">${UI.loading()}</div>`,
     foot:UI.foot({})
   }),'patient');

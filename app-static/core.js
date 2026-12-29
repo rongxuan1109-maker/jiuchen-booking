@@ -637,6 +637,27 @@ function openEdit(c,id){
   form={mode:'edit',c:c,id:a.id,groupIds:g.map(x=>x.id),old:g.map(snapOf),line_user_id:keepLine,name0:a.patient_name||'',phone0:a.patient_phone||'',area0:a.symptoms||'',oldDate:a.appointment_date,date:a.appointment_date,time:hm(a.appointment_time),end:addMin(hm(a.appointment_time),dur),therapist_id:a.therapist_id==null?'':a.therapist_id,type:a.type||'return',name:a.patient_name||'',phone:a.patient_phone||'',note:a.note||'',birth:'',area:a.symptoms||'',dur:'',prevpt:''};
   renderForm();
 }
+/* 約下次(同電腦版)：另外新增一筆,不動原本那筆。帶入姓名、電話、治療師、同時段同時長、複診;日期留空、月曆直接打開,點了日期才存得了 */
+function bookNext(c,id){
+  const g=findGroup(dayRows(),c,id); if(!g.length)return;
+  const a=g[0], t=hm(a.appointment_time);
+  form={mode:'new',next:true,c:c,id:null,date:'',time:t,end:addMin(t,g.length*30),therapist_id:a.therapist_id==null?'':a.therapist_id,type:'return',name:a.patient_name||'',phone:a.patient_phone||'',note:'',birth:'',area:'',dur:'',prevpt:''};
+  renderForm(); UI.dateToggle('fDate');
+}
+/* 約下次:點了日期 → 讀那天的預約,把時間方格打開,誰約了直接寫在格子裡 */
+async function nextDay(v){
+  const me=form; form.date=v; form.dayOk=false; if(!v){ updEndHint(); return; }
+  UI.timeShow('fTm');
+  try{ await pull(me.c,v,v,true); if(form===me&&me.date===v){ me.dayOk=true; updEndHint(); } }
+  catch(e){ if(form===me&&me.date===v) toast('網路不穩，沒有讀到當天預約，請再點一次日期'); }
+}
+/* 那一天那一格,這位治療師有沒有人(含請假、全院休診)。沒指定治療師就不標 */
+function nextBusy(t){
+  const f=form, d=f.dayOk&&store[f.c]&&store[f.c][f.date]; if(!d||f.therapist_id==='') return '';
+  const m=tMin(t), a=(d.rows||[]).find(a=>{ if(a.status!=='confirmed'||isMemo(a)) return false; const s=tMin(hm(a.appointment_time)); return s<m+30&&m<s+30&&(a.therapist_id===+f.therapist_id||(isEvent(a)&&a.therapist_id==null)); });
+  return a?(a.patient_name||(isEvent(a)?'休診':'已約')):'';
+}
+const nextHead=()=>!form.date?'先選日期，就看得到當天誰約了':form.therapist_id===''?'選了治療師，才看得到誰約了':!form.dayOk?'正在讀當天的預約…':`${thName(+form.therapist_id,form.c)} ${form.date.slice(5).replace('-','/')} 當天，有名字的是已經約了`;
 /* 類型選擇：預約(複診/初診)與標記(記事/休診)分兩個區塊 */
 let sheetMode='';
 function switchToAppt(t){
@@ -646,7 +667,7 @@ function switchToAppt(t){
   renderForm();
 }
 /* 行內事件不能直接寫 form.x（瀏覽器會把 form 解析成 element.form=null），統一走這個安全入口 */
-function setF(k,v){ form[k]=v; if(k==='end'||k==='time')updEndHint(); }
+function setF(k,v){ form[k]=v; if(k==='end'||k==='time'||(form.next&&k==='therapist_id'))updEndHint(); }
 function onStartChange(v){
   const prevDur=(form.time&&form.end)?(tMin(form.end)-tMin(form.time)):(form.type==='new'?30:60);
   form.time=v;

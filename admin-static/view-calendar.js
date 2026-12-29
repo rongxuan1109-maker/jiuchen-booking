@@ -220,13 +220,14 @@ function openApptPopover(el,id,ev){
   const row=(ic,html)=>`<div class="pop-r">${UI.icon(ic,'s')}<div>${html}</div></div>`;
   const pop=document.createElement('div'); pop.id='apptPop'; pop.className='pop at appt-pop'; pop.style.setProperty('--c',apptBg(a));
   pop.onclick=e=>e.stopPropagation();
-  pop.innerHTML=`<div class="pop-h"><h2>${esc(a.patient_name)}${bm(a)}</h2>${isNew?UI.tag('初診','new'):''}<button type="button" class="ibtn s" onclick="closeApptPopover()" title="關閉" aria-label="關閉">${UI.icon('x')}</button></div>
+  pop.innerHTML=`<div class="pop-h"><h2><span class="no" id="popNo">${esc(chartNo(a.patient_name))}</span>${esc(a.patient_name)}${bm(a)}</h2>${isNew?UI.tag('初診','new'):''}<button type="button" class="ibtn s" onclick="closeApptPopover()" title="關閉" aria-label="關閉">${UI.icon('x')}</button></div>
     ${row('clock',`${d.getMonth()+1}月${d.getDate()}日（週${DAYS[d.getDay()]}）　<b>${a.appointment_time.slice(0,5)} – ${slotEnd(grp[grp.length-1].appointment_time)}</b>`)}
     ${row('user',esc(getThName(a.therapist_id)))}
     ${a.patient_phone?row('phone',esc(a.patient_phone)):''}${px?row('users',`代約：${esc(px.name)} 治療師`):''}${parts?row('body',esc(parts)):''}${note?row('note',esc(note)):''}
     <div class="pop-a"><button type="button" class="btn s" onclick="closeApptPopover();trkFromAppt('${esc(a.patient_name).replace(/'/g,'')}')">${UI.icon('clipboard')}治療紀錄</button>${isNew?`<button type="button" class="btn s" onclick="closeApptPopover();openIntakeView(${id})">${UI.icon('note')}初診問卷</button>`:''}</div>
     <div class="pop-f"><button type="button" class="btn s danger" onclick="closeApptPopover();cancelAppt(${id})">取消預約</button><span class="sp"></span><button type="button" class="btn s" onclick="closeApptPopover();openModal(${id})">修改</button><button type="button" class="btn s primary" onclick="bookNext(${id})">約下次</button></div>`;
   document.body.appendChild(pop);
+  if(!patients.length) loadPatients().then(()=>{ const n=pop.querySelector('#popNo'); if(n)n.textContent=chartNo(a.patient_name); }).catch(()=>{});   // 剛開後台名單還沒到:到了再補上
   // 貼著游標的右上方(離手最近);上面放不下改右下,右邊放不下改左邊
   const pw=pop.offsetWidth, ph=pop.offsetHeight, gap=6, pad=8, r=el.getBoundingClientRect();
   const ax=(ev&&ev.clientX!=null)?ev.clientX:r.right, ay=(ev&&ev.clientY!=null)?ev.clientY:r.top;

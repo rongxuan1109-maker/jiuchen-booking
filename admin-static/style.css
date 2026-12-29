@@ -402,6 +402,7 @@ textarea.in{height:auto;min-height:96px;padding:var(--sp-2) var(--sp-3);line-hei
 .pop-f{display:flex;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--line2)}
 .pop.at{position:fixed;left:var(--x,0);top:var(--y,0);z-index:120}
 .pop-h h2{flex:0 1 auto;min-width:0;font-size:var(--fs-4);font-weight:var(--w3);line-height:32px}
+.no:not(:empty){margin-right:var(--sp-2);color:var(--t3);font-size:var(--fs-3);font-weight:var(--w2);font-variant-numeric:tabular-nums}   /* 名字前面的病歷號 */
 .pop-h .ibtn{margin-left:auto}
 .pop-r{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-1) 0;color:var(--t2)}
 .pop-r svg.ic{margin-top:var(--sp-0);color:var(--t3)}

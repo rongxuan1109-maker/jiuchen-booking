@@ -24,13 +24,13 @@ function renderForm(){
   // 這種格子的 id 多一個 -t,功能層存檔前那次「照格子再抄一遍」才不會把翻好的字抄進去
   const nt=/^(proxy|memo):/.test(form.note||'')?'-t':'', at=(form.area0||'').startsWith(PARTS)?'-t':'', by=proxyOf(form.note,form.c);
   openSheet(UI.sheet({
-    title:form.mode==='edit'?'編輯預約':'新增預約', tags:UI.clinicTag(form.c),
+    title:form.mode==='edit'?'編輯預約':form.next?'約下次':'新增預約', tags:UI.clinicTag(form.c),
     body:`<div class="rows">
       <div class="pair">${UI.row('姓名',text('fName','name'),{req:1,for:'fName'})}${UI.row('電話',text('fPhone','phone',{type:'tel'}),{req:isNew,for:'fPhone'})}</div>
       ${UI.row('類型',typeChips(form.type))}
       ${UI.row('治療師',whoChips(form.c,form.therapist_id,'不指定',id=>`setF('therapist_id','${id}')`))}
-      ${UI.row('日期',UI.date('fDate',{value:form.date,name:'日期',required:1,set:v=>setF('date',v)}),{for:'fDate-t'})}
-      ${UI.row('時間',UI.time('fTm',{owner:form,get:()=>({start:form.time,end:form.end}),setStart:v=>onStartChange(v),setEnd:v=>setF('end',v),slots:TIME_GROUPS,chips:[30,60,90,120],from:6*60,to:21*60+30,endMax:22*60}))}
+      ${UI.row('日期',UI.date('fDate',{value:form.date,name:'日期',required:1,min:form.next?todayStr():'',set:v=>form.next?nextDay(v):setF('date',v)}),{for:'fDate-t'})}
+      ${UI.row('時間',UI.time('fTm',{owner:form,get:()=>({start:form.time,end:form.end}),setStart:v=>onStartChange(v),setEnd:v=>setF('end',v),slots:TIME_GROUPS,chips:[30,60,90,120],...(form.next?{busy:nextBusy,head:nextHead}:{}),from:6*60,to:21*60+30,endMax:22*60}))}
       ${isNew?UI.row('生日',UI.date('fBirth',{value:form.birth,name:'生日',birth:1,set:v=>setF('birth',v)}),{for:'fBirth-t'})
         +UI.row('不適部位',`<input class="in" id="fArea${at}" value="${esc(partsText(form.area))}" oninput="setF('area',${at?'partsBack(this.value)':'this.value'})" placeholder="如：下背、右肩">`,{for:'fArea'+at})
         +UI.row('不適多久',text('fDur','dur',{ph:'如：兩週、一個月'}),{for:'fDur'})

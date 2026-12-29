@@ -22,7 +22,7 @@ async function searchPatients(q){
   if(!q){ box.classList.remove('dim'); box.innerHTML=P_HINT(); return; }
   if(!box.querySelector('.li')) box.innerHTML=UI.loading(); else box.classList.add('dim');   // 已有結果就先留著
   let data=[];
-  try{ const rs=await Promise.all(activeClinics().map(async c=>tag((await rd(c,()=>SB[c].from('patients').select('id,name,phone,body_parts,note,first_visit').or(`name.ilike.%${q}%,phone.ilike.%${q}%`).limit(50))).data,c))); data=[].concat(...rs); }
+  try{ const rs=await Promise.all(activeClinics().map(async c=>tag((await rd(c,()=>SB[c].from('patients').select('*').or(`name.ilike.%${q}%,phone.ilike.%${q}%`).limit(50))).data,c))); data=[].concat(...rs); }
   catch(e){ if(live()){ box.classList.remove('dim'); box.innerHTML=UI.empty('wifi','網路不穩，沒有查到結果','請再試一次'); } return false; }
   if(!live()) return; box.classList.remove('dim');
   if(!data.length){ box.innerHTML=UI.empty('nouser','找不到符合的病人'); return; }

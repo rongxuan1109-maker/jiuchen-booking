@@ -177,17 +177,20 @@ const UI=(()=>{
         面板平常收著。點時間鈕 → 在下面展開面板:早診/下午診/晚診的方格,點一格=開始時間;
         點「其他時間」→ 同一塊面板換成「開始」「結束」兩排(全部時間都有),取代方格,不會兩塊疊在一起。選完就收起來。
         o={owner:這張表單(換一張就收起來), get()→{start,end}, setStart(v), setEnd(v), slots:[[組名,[時間…]]…],
-           chips:[30,60…]或不給, from/to:開始時間的範圍(分鐘), endMax:結束最晚(分鐘)}   o.open=''(收著)|'grid'(方格)|'raw'(其他時間) ── */
+           chips:[30,60…]或不給, busy(t)→這一格已經有誰(空字串=空的;不給就不標), head()→方格最上面那行字, from/to:開始時間的範圍(分鐘), endMax:結束最晚(分鐘)}   o.open=''(收著)|'grid'(方格)|'raw'(其他時間) ── */
   const TM={};
   function time(id,o){ const old=TM[id]; o.open=old&&old.owner===o.owner?old.open:''; TM[id]=o; return `<div class="time" id="${id}">${timeInner(id)}</div>`; }
   function timeInner(id){
     const o=TM[id], v=o.get(), s=v.start||'', e=v.end||'', ok=!!s&&!!e&&tMin(e)>tMin(s), d=ok?tMin(e)-tMin(s):0;
     const cell=(k,t,on)=>`<button type="button" class="time-cell${on?' on':''}" onclick="UI.timeTap('${id}','${k}','${t}')">${t}</button>`;
+    const slot=t=>{ const w=o.busy?o.busy(t):''; return w?cell('s',t,t===s).replace('time-cell','time-cell two taken').replace(`>${t}<`,`>${t}<small>${esc(w)}</small><`):o.busy?cell('s',t,t===s).replace('time-cell','time-cell two'):cell('s',t,t===s); };   // 已經有人的格子:淡底+名字,還是點得下去(存檔時會再問)
+    const hit=ok&&o.busy?[...Array(Math.ceil(d/30)).keys()].map(i=>minT(tMin(s)+i*30)).find(t=>o.busy(t)):'';
     const range=(a,b,cur)=>{ const l=[]; for(let m=a;m<=b;m+=30) l.push(minT(m)); if(cur&&!l.includes(cur)){ l.push(cur); l.sort(); } return l; };
     let h=`<div class="time-line"><button type="button" class="time-btn${s&&e&&!ok?' bad':''}" aria-expanded="${!!o.open}" onclick="UI.timeOpen('${id}')"><b>${s?s+' – '+(e||'？'):'選時間'}</b>${icon('down','s')}</button><button type="button" class="btn" aria-pressed="${o.open==='raw'}" onclick="UI.timeMore('${id}')">其他時間</button></div>`;
     if(o.chips) h+=`<div class="chips even">${o.chips.map(n=>chip({t:n+'分',on:d===n,off:!s||tMin(s)+n>o.endMax,js:`UI.timeTap('${id}','d',${n})`})).join('')}</div>`;
     if(s&&e&&!ok) h+='<div class="hint bad">結束時間要晚於開始時間</div>';
-    if(o.open==='grid') h+=`<div class="time-pop"><div class="time-grid">${o.slots.map(([n,l])=>`<div class="time-grp">${n}</div><div class="time-cells">${l.map(t=>cell('s',t,t===s)).join('')}</div>`).join('')}${s&&!o.slots.some(g=>g[1].includes(s))?`<div class="time-grp">目前</div><div class="time-cells">${cell('s',s,true)}</div>`:''}</div></div>`;
+    if(hit) h+=`<div class="hint bad">${hit} 已經有 ${esc(o.busy(hit))}</div>`;
+    if(o.open==='grid') h+=`<div class="time-pop">${o.head&&o.head()?`<div class="hint">${esc(o.head())}</div>`:''}<div class="time-grid">${o.slots.map(([n,l])=>`<div class="time-grp">${n}</div><div class="time-cells">${l.map(slot).join('')}</div>`).join('')}${s&&!o.slots.some(g=>g[1].includes(s))?`<div class="time-grp">目前</div><div class="time-cells">${cell('s',s,true)}</div>`:''}</div></div>`;
     if(o.open==='raw') h+=`<div class="time-pop"><div class="time-raw"><div class="time-grp">開始</div><div class="time-cells">${range(o.from,o.to,s).map(t=>cell('s',t,t===s)).join('')}</div><div class="time-grp">結束</div><div class="time-cells">${range(s?tMin(s)+30:o.from+30,o.endMax,e).map(t=>cell('e',t,t===e)).join('')}</div></div></div>`;
     return h;
   }
@@ -203,6 +206,7 @@ const UI=(()=>{
     timeDraw(id);
   }
   function timeOpen(id){ const o=TM[id]; o.open=o.open?'':'grid'; timeDraw(id,1); }
+  function timeShow(id){ TM[id].open='grid'; timeDraw(id,1); }
   function timeMore(id){ const o=TM[id]; o.open=o.open==='raw'?'grid':'raw'; timeDraw(id,1); }
 
   /* ── 請假/休診/公休/記事標籤上的字(手機、電腦同一種寫法;純顯示,不碰資料)。把請假拆成 30 分一格,跟每一診的格子比:
@@ -303,5 +307,5 @@ const UI=(()=>{
   document.querySelectorAll('[data-ic]').forEach(e=>e.insertAdjacentHTML('afterbegin',icon(e.dataset.ic)));
   paintBar();
 
-  return {icon,tile,tag,vars,clinicTag,empty,loading,row,info,chips,pick,fold,foldTap,sheet,foot,calendar,calBig,date,dateToggle,dateNav,datePick,datesOk,time,timeDraw,timeTap,timeOpen,timeMore,leaveText,noteOff,noteGo,flashing,dark,isDark};
+  return {icon,tile,tag,vars,clinicTag,empty,loading,row,info,chips,pick,fold,foldTap,sheet,foot,calendar,calBig,date,dateToggle,dateNav,datePick,datesOk,time,timeDraw,timeTap,timeOpen,timeShow,timeMore,leaveText,noteOff,noteGo,flashing,dark,isDark};
 })();

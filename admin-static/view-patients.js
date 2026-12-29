@@ -223,7 +223,7 @@ window.renderTrkPanel=function(){
     (function(n){ (async function(){
       try{
         var fb={};
-        var pq=await sb.from('patients').select('id,name,phone,birthday,body_parts,note,first_visit').eq('name',n).limit(1);
+        var pq=await sb.from('patients').select('*').eq('name',n).limit(1);
         if(pq.data&&pq.data[0]) TRK.fbp[n]=pq.data[0];
         var a=await sb.from('appointments').select('id,patient_phone').eq('patient_name',n).neq('patient_phone','').order('id',{ascending:false}).limit(1);
         if(a.data&&a.data[0]&&a.data[0].patient_phone) fb.phone=a.data[0].patient_phone;
@@ -259,6 +259,7 @@ window.renderTrkPanel=function(){
       btn('trkReceipt()','receipt','開收據','primary')+
     '</div></div>'+
     '<div class="card"><div class="card-t">'+UI.tile('user')+'病患基本資料</div><div class="trk-kv">'+
+      (p&&p.chart_no!==undefined?kv('病歷號',p.chart_no||'—'):'')+   /* 診所系統的病歷號(7 碼);這家的資料沒有這一欄就不顯示 */
       kv('電話',(p&&p.phone)||fb.phone||'—')+
       kv('生日',(p&&p.birthday)||fb.birthday||'—')+
       (p&&p.first_visit?kv('初診',p.first_visit):'')+

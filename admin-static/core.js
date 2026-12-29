@@ -287,6 +287,8 @@ async function loadPatients(){
   })();
   try{ await _ptJob; }finally{ _ptJob=null; }
 }
+/* 這個名字的病歷號。同名的檔號碼不一致(可能是兩個人)就不顯示,免得認錯 */
+function chartNo(name){ const s=new Set(patients.filter(p=>p.name===name).map(p=>p.chart_no||'')); return s.size===1?[...s][0]:''; }
 /* 剛存好的病人資料直接補進名單,不必整份重抓 */
 function _ptApply(rows,delId){
   if(delId!=null)patients=patients.filter(p=>p.id!==delId);

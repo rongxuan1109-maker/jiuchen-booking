@@ -141,6 +141,9 @@ svg.ic.l{width:26px;height:26px}
 .cols.wide-side{grid-template-columns:360px minmax(0,1fr);gap:var(--sp-5)}
 .cols.no-side{grid-template-columns:minmax(0,1fr)}
 .cols.no-side>.side{display:none}
+#calGrid{position:relative}
+.datenav{position:absolute;top:calc(var(--sp-2) + 1px);left:var(--x,auto);z-index:var(--ev-top);display:flex;gap:var(--sp-2)}   /* 前一天/後一天 ‹ ›(兩顆 .ibtn.s.box,跟小月曆上的同一個元件):這裡只管位置,--x 由 _dnPlace 給 */
+.datenav[hidden]{display:none}
 .side,.main{min-height:0;min-width:0}
 .side{display:flex;flex-direction:column;gap:var(--sp-3);overflow-y:auto;padding:0 var(--sp-1) var(--sp-2) 0}
 .main{position:relative}
@@ -556,6 +559,8 @@ button.cal-t{cursor:pointer}
 .ev.one .ev-t{flex:0 1 auto}
 @container (max-height:36px){.ev-p{display:none}}
 .evts{flex:none;display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--line)}
+.evts.day{min-height:calc(var(--ctl-s) + 2 * var(--sp-2) + 1px)}   /* 日:這一排固定都在(沒有休診/記事也留著),「前一天/後一天」疊在這一排 */
+.evts.day>.gap{flex:none;width:var(--w)}   /* 標籤排到「前一天/後一天」那裡時,讓出它的位置 */
 .evt{display:flex;align-items:center;gap:0 var(--sp-2);min-width:0;max-width:100%;min-height:var(--ctl-s);padding:var(--sp-1) var(--sp-3);border:1px solid var(--line2);border-left:5px solid var(--c);border-radius:var(--r-1);background:var(--card);text-align:left;cursor:pointer}
 .evt:hover{border-color:var(--brand-line);border-left-color:var(--c)}
 .evt.rest,.evt.rest:hover{border-color:transparent;background:var(--leave-bg);color:#fff}

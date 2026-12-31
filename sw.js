@@ -1,6 +1,6 @@
 // 九辰後台 App — Service Worker（外殼快取，讓 App 秒開；有網路時背景更新）
 // ★ 這個檔由「組包.py」產生：每次上線 CACHE 換新號碼，九辰自己的舊快取在啟用時清掉（同網域別的系統，例如佐升 App 的不碰）。
-const CACHE='jiuchen-app-v65';
+const CACHE='jiuchen-app-v66';
 // 手機 App 開起來要用到的每一個檔。樣式與程式的 ?v= 是檔案內容的指紋：內容一變、網址就變，不會新舊混用。
 const SHELL=[
   'app.html',

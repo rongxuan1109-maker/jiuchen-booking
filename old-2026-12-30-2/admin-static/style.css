@@ -1,0 +1,792 @@
+/* ═══ 列印(收據/列印卡用,不要動) ═══ */
+#a6print{display:none;}
+@media print{
+  body.printing-card #a6print{display:block !important;position:absolute;left:0;top:0;}
+  body.printing-card>*:not(#a6print){display:none !important;}
+  body.printing-card{background:#fff !important;}
+  @page{size:105mm 148.5mm;margin:0;}
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   九辰治療師後台:全系統唯一的樣式檔
+   規則:畫面檔(view-*.js、admin.html)只准用這裡定的 class 和變數,
+         不准自己寫顏色、字級、字重、字體、圓角、間距。
+   目錄:0 變數(含深色)  1 基礎  2 外殼  3 按鈕  4 標籤鈕與小籤  5 卡片、清單、提醒框
+         6 表單  7 彈窗、浮卡、抽屜  8 月曆  9 時間  10 提示/空白/載入
+         11 行事曆(日/週)  12 行事曆(月)  13 行事曆側邊  14 預約表  15 病人頁  16 登入
+         17 深色模式的個別調整  18 小螢幕
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── 0 變數(全系統只有這一組;佐升要換色只換這一段)── */
+:root{
+  /* 字體:一個家族、五級字、三種粗細、數字等寬 */
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang TC","Microsoft JhengHei UI","Microsoft JhengHei",sans-serif;
+  --fs-1:12px;   /* 最小:農曆、時間軸鐘點、補充說明 */
+  --fs-2:14px;   /* 內文:標籤、格子、按鈕、清單(預設) */
+  --fs-3:16px;   /* 小標:卡片標題、要強調的值 */
+  --fs-4:20px;   /* 標題:彈窗標題、頁面標題、統計數字 */
+  --fs-5:28px;   /* 最大:病人姓名、登入頁 */
+  --w1:400; --w2:600; --w3:700;
+  --lh:1.5;
+
+  /* 咖啡色票(抄自前一任務「待辦風 咖啡」) */
+  --bg:#ffffff; --card:#ffffff; --sunk:#faf6f1; --soft:#f7ecdf; --faint:#fdfaf6;   /* 頁面白、卡片白(靠框線+陰影分)、--sunk 凹下去的底(停用、月曆外格、斜紋)、--soft 選中與滑過、--faint 展開的面板 */
+  --leave-bg:#E57373;   /* 請假/休診:照舊版電腦後台的顏色,紅底、白字(榮軒 2026-12-30:「都用紅色」「跟舊版一樣」「顏色就好」);兩家、淺深色都同一組 */
+  --line:#eee3d4; --line2:#dccbb7; --grid:#f3ece4;
+  --t1:#3d2c1e; --t2:#6b5643; --t3:#7b6755; --ph:#837261;
+  --brand:#9a6632; --brand-d:#7f5226; --brand-l:#b9824a; --brand-line:#dfc4a4;
+  --brand-ring:rgba(154,102,50,.2);
+  --news:#e01e1e;                                                       /* 「有新內容」驚嘆號的紅(深淺色相同) */
+  --danger:#bd3d2a; --danger-bg:#fdf1ee; --danger-line:#f1c7bd;
+  --sun:#c7432f;                       /* 週日、節日的字 */
+  --scrim:rgba(61,44,30,.38);
+  /* 粉彩色票(圖示方塊的三色斜切、色標籤共用;全系統只有這一組):--p-x 淡底、--i-x 同色系的深字。o橘 y黃 g綠 c青 b藍 p紫 r粉 k咖啡米 */
+  --p-o:#fde6cc; --p-y:#fdf0bf; --p-g:#d9f1e4; --p-c:#d3eef0; --p-b:#dbe8f8; --p-p:#e8e0fa; --p-r:#fbdfe2; --p-k:#f1e2cf;
+  --i-o:#945000; --i-y:#7a5e00; --i-g:#0a7058; --i-c:#0b6c75; --i-b:#2a62b8; --i-p:#6a45c4; --i-r:#b03547; --i-k:#7f5226;   /* 每一色在自己的淡底上對比都 ≥4.5 */
+  --tint:14%;                                                          /* 有代表色的標籤鈕:代表色混進卡片底的比例 */
+
+  /* 間距、圓角、陰影、高度:各一組 */
+  --sp-0:2px; --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px; --sp-5:24px; --sp-6:32px;
+  --r-0:4px; --r-1:8px; --r-2:12px; --r-3:18px; --r-9:999px;
+  --sh-c:61,44,30;                                                      /* 陰影的顏色(R,G,B),跟著色票換 */
+  --sh0:0 1px 2px rgba(var(--sh-c),.08),0 3px 10px rgba(var(--sh-c),.07);  /* 白色元件(按鈕、標籤鈕、格子、清單小卡) */
+  --sh1:0 1px 2px rgba(var(--sh-c),.05),0 6px 18px rgba(var(--sh-c),.06);  /* 卡片;浮起的鈕滑過時 */
+  --sh2:0 16px 48px rgba(var(--sh-c),.2);                                  /* 浮出來的東西:彈窗、下拉 */
+  --sh3:0 2px 8px rgba(154,102,50,.28);                                 /* 主按鈕 */
+  --ctl:40px; --ctl-s:32px; --ctl-l:48px;                               /* 格子與按鈕的高度 */
+  --label:96px;                                                         /* 表單左標籤的寬度 */
+  --page:none;                                                          /* 滿版(榮軒 2026-12-26);上方列與內容同寬 */
+  --top:64px;                                                           /* 上方列高度 */
+  --c:var(--brand);                                                     /* 「這一塊的代表色」,治療師色用 UI.vars 換掉 */
+  --slot:26px;                                                          /* 行事曆一格(30 分)的高度 */
+  /* ↓ 下拉箭頭是一張小圖,線的顏色寫在字串裡(stroke='%23…'=--t3);換色票時這一個要跟著換 */
+  --arrow:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1.5 1.5l4.5 4.5 4.5-4.5' stroke='%237b6755' stroke-width='1.7' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --tl-h:16px;                                                         /* 預約表「當日預約」一格(30 分)的高度;只在這裡改,view-appt.js 會讀這個值 */
+  --ev-z:3;--ev-top:60;                                                /* 行事曆色塊的層:平常=--ev-z+第幾欄(同時段越後面的欄越上層);點選的那一塊=--ev-top,一定在所有欄之上(低於彈窗) */
+  --ink:#3d2c1e;                                                       /* 淺色色塊上的深字(深色模式也不變) */
+  --toast:#3d2c1e;                                                     /* 提示訊息的底 */
+  --pan:var(--sunk);                                                   /* 容器底(全系統只有這一個):頂端列、卡片、彈窗卡。上面可以點的元件一律白(--card)+浮起(--sh0) */
+}
+/* 深色模式(上方列的月亮鈕;記在這台電腦):只換變數,個別調整在第 17 節 */
+html.dark{
+  color-scheme:dark;
+  --bg:#1d1915; --card:#28221c; --sunk:#1d1915; --soft:#3a3027; --faint:#2f2821;
+  --line:#3d342b; --line2:#54483b; --grid:#332b24;
+  --t1:#f3ebe1; --t2:#d3c5b4; --t3:#a89886; --ph:#978877;
+  --brand:#a8733c; --brand-d:#e3bd91; --brand-l:#c8915a; --brand-line:#6e5438;
+  --brand-ring:rgba(200,145,90,.28);
+  --danger:#ee8a76; --danger-bg:#3d2420; --danger-line:#6e3b32;
+  --sun:#ee8a76;
+  --scrim:rgba(0,0,0,.6);
+  --p-o:#4a3520; --p-y:#473d1c; --p-g:#1f3a31; --p-c:#1d3a3d; --p-b:#24344a; --p-p:#332c4d; --p-r:#4a2a2e; --p-k:#453626;
+  --i-o:#f2b877; --i-y:#e6cc6a; --i-g:#7fd6b8; --i-c:#7fd0d8; --i-b:#9fc0f0; --i-p:#c0aaf5; --i-r:#f0a0aa; --i-k:#e3bd91;
+  --tint:26%;
+  --sh0:0 1px 2px rgba(0,0,0,.35),0 3px 10px rgba(0,0,0,.3); --sh1:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25); --sh2:0 16px 48px rgba(0,0,0,.55); --sh3:0 2px 8px rgba(0,0,0,.4);
+  --toast:#000;
+}
+
+/* ── 1 基礎 ── */
+*,*::before,*::after{box-sizing:border-box}
+*{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--t1);font-family:var(--font);font-size:var(--fs-2);font-weight:var(--w1);line-height:var(--lh);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+:where(button,input,select,textarea):not(:where(.rcpt-doc *,#a6print *)){font:inherit;color:inherit;font-variant-numeric:inherit}
+:where(.rcpt-doc,#a6print) :where(button,input,select,textarea){font-family:inherit;color:inherit}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+small{font-size:var(--fs-1)}
+b,strong{font-weight:var(--w2)}
+a{color:inherit}
+svg.ic{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+svg.ic.s{width:16px;height:16px;vertical-align:-3px}
+svg.ic.l{width:26px;height:26px}
+.muted{color:var(--t3)}
+.sub{color:var(--t2)}
+.small{font-size:var(--fs-1)}
+.grow{flex:1;min-width:0}
+.right{margin-left:auto}
+.line{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.line.tight{gap:var(--sp-1)}
+.line.nowrap{flex-wrap:nowrap}
+.stackv{display:flex;flex-direction:column;gap:var(--sp-3)}
+.dot{display:inline-block;flex:none;width:10px;height:10px;border-radius:50%;background:var(--c)}
+::placeholder{color:var(--ph)}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:var(--r-9);border:3px solid transparent;background-clip:content-box}
+.gone{display:none!important}                                   /* 收合中的區塊(當日預約、治療部位小表) */
+.sp{flex:1 1 0;min-width:0}
+/* 藏起來但還在的字:舊考卷比對按鈕文字用(‹ › ↻ ▼ 等);只有圖示的按鈕用 .vh.cover 蓋滿整顆(透明),考卷才點得到 */
+.vh,.cal-d small.vh{display:block;margin:0;padding:0;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.vh.cover,.cal .vh.cover{inset:0;width:auto;height:auto;clip-path:none;color:transparent;user-select:none}
+/* 收據與列印卡:不吃後台的字體設定(print-legacy.js 自己管),這幾行不要動 */
+.rcpt-doc,#a6print{line-height:normal;font-variant-numeric:normal;letter-spacing:normal}
+.rcpt-doc b,.rcpt-doc strong,#a6print b,#a6print strong{font-weight:700}
+.rcpt-doc small,#a6print small{font-size:smaller}
+
+/* ── 2 外殼:上方列 + 置中的內容 ── */
+.app{height:100vh;display:flex;flex-direction:column}
+.top{flex:none;background:var(--pan);border-bottom:1px solid var(--line2);position:relative;z-index:calc(var(--ev-top) + 1)}   /* 要在大表所有東西(色塊、現在時間紅線)之上,上方列展開的清單才不會被蓋到 */
+.top-in,.page{width:100%;max-width:var(--page);margin:0 auto;padding-left:var(--sp-5);padding-right:var(--sp-5)}
+.top-in{height:var(--top);display:flex;align-items:center;gap:var(--sp-4)}
+.brand{display:flex;align-items:center;gap:var(--sp-3);flex:none;text-decoration:none}
+.brand-mark{display:grid;place-items:center;width:40px;height:40px}
+.brand-mark img{width:100%;height:100%;object-fit:contain;display:block}
+.brand b{display:block;font-size:var(--fs-3);font-weight:var(--w3);line-height:1.25;letter-spacing:.04em}
+.brand small{display:block;font-size:var(--fs-1);color:var(--t3);line-height:1.3}
+.page{padding-top:var(--sp-4);padding-bottom:var(--sp-5)}
+.page.fill{flex:1;min-height:0;display:flex;flex-direction:column}
+.page.scroll{flex:1;min-height:0;overflow:auto}
+.cols{flex:1;min-height:0;display:grid;grid-template-columns:272px minmax(0,1fr);gap:var(--sp-4)}
+.cols.wide-side{grid-template-columns:360px minmax(0,1fr);gap:var(--sp-5)}
+.cols.no-side{grid-template-columns:minmax(0,1fr)}
+.cols.no-side>.side{display:none}
+.side,.main{min-height:0;min-width:0}
+.side{display:flex;flex-direction:column;gap:var(--sp-3);overflow-y:auto;padding:0 var(--sp-1) var(--sp-2) 0}
+.main{position:relative}
+.main.scroll{overflow-y:scroll;padding:0 0 var(--sp-5);margin-right:calc(-1 * var(--sbw,0px))}   /* 捲軸放在頁面右邊的留白裡;--sbw=這台電腦捲軸的寬度(ui.js 開機時量),內容右緣才會跟上方列切齊 */
+.main.is-busy>*{opacity:.3;pointer-events:none}
+.main.is-busy::after{content:"載入中…";position:absolute;left:50%;top:40%;z-index:40;transform:translateX(-50%);padding:var(--sp-2) var(--sp-4);border-radius:var(--r-2);background:var(--toast);color:#fff;font-size:var(--fs-2)}
+.stats.is-busy,#day-sidebar.is-busy{opacity:.3;pointer-events:none}
+/* 搜尋框與下拉 */
+.search{position:relative;flex:1;min-width:160px;max-width:360px}
+.search>svg.ic{position:absolute;left:var(--sp-3);top:50%;margin-top:-9px;width:18px;height:18px;color:var(--t3);pointer-events:none}
+.search>.in{padding-left:var(--sp-6)}                                 /* 搜尋欄就是一般輸入格,前面多一個放大鏡 */
+.drop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:60;max-height:360px;overflow-y:auto;padding:var(--sp-2);background:var(--card);border:1px solid var(--line);border-radius:var(--r-3);box-shadow:var(--sh2)}
+.drop-i{display:flex;align-items:center;gap:var(--sp-3);width:100%;padding:var(--sp-2) var(--sp-3);border:0;border-radius:var(--r-2);background:none;text-align:left;cursor:pointer}
+.drop-i:hover,.drop-i.on{background:var(--soft)}
+.drop-i b{font-weight:var(--w2)}
+.drop-i small{display:block;font-size:var(--fs-1);color:var(--t3)}
+.drop-empty{padding:var(--sp-4);text-align:center;color:var(--t3)}
+.top-in .search{max-width:400px}
+body:not(.page-cal) .cal-only,body.page-cal .pt-only{display:none}                            /* 只有行事曆頁要用的東西(日期、日/週/月、新增預約…),病人頁不顯示 */
+.drop-i .tag{margin-left:auto}
+.drop-i>svg.ic{flex:none;color:var(--t2)}
+.drop-h{padding:var(--sp-1) var(--sp-3);font-size:var(--fs-1);color:var(--t3)}          /* 清單裡的群組小標(不能點) */
+.drop>hr{margin:var(--sp-2) 0;border:0;border-top:1px solid var(--line)}
+/* 展開清單鈕(UI.menuHtml):一顆鈕+下面浮出的清單;.end=清單靠右邊對齊 */
+.menu{position:relative;flex:none}
+.menu>.drop{right:auto;width:max-content;min-width:200px;max-height:min(70vh,480px)}
+.menu.end>.drop{left:auto;right:0}
+.search.grow{max-width:none;min-width:0}
+.card .search>.in{background:var(--card);border-color:var(--line2)}
+/* 統計數字 */
+.stats{display:flex;align-items:center;gap:var(--sp-2)}                  /* 統計那一排:裡面是色標籤(UI.tag 大的那種)+換色小圓點 */
+.swatch{flex:none;width:20px;height:20px;padding:0;border:2px solid var(--card);border-radius:50%;background:var(--c,var(--stat-bg,var(--soft)));box-shadow:0 0 0 1px var(--bd,var(--stat-bd,var(--line2)));cursor:pointer}
+.swatch.on{box-shadow:0 0 0 2px var(--brand)}
+.palette{position:fixed;left:var(--x);top:var(--y);z-index:300;display:flex;gap:var(--sp-2);padding:var(--sp-2);border:1px solid var(--line);border-radius:var(--r-2);background:var(--card);box-shadow:var(--sh2)}
+.palette .swatch{width:24px;height:24px}
+/* 手機寬才出現的新增鈕、「加到主畫面」提示 */
+.fab{display:none;position:fixed;right:var(--sp-4);bottom:var(--sp-5);z-index:50;width:56px;height:56px;border:0;border-radius:50%;background:var(--brand);color:#fff;box-shadow:var(--sh2);cursor:pointer}
+.a2hs{position:fixed;left:0;right:0;bottom:0;z-index:400;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4) var(--sp-5);background:var(--toast);color:#fff}
+.a2hs p{color:rgba(255,255,255,.75);font-size:var(--fs-1)}
+.a2hs b{display:block;font-size:var(--fs-2)}
+
+/* ── 3 按鈕:主(一個畫面只一顆)/次/安靜/危險 ── */
+/* 白底家族(全系統只有這一條;榮軒 2026-12-26:「全部整個系統 標籤 按鈕 都要浮起來…統一」):次要按鈕、方形圖示鈕、月曆的年月鈕=
+   白底(--card)+淡框(--line2)+最輕一級陰影(--sh0)。每一層都一樣,沒有「頁面上才浮起」的分別(原本頁面上才加的那個 class 已併進來)。
+   同一家的還有:標籤鈕 .chip、分段切換 .seg、格子 .in、展開鈕 .strip/.time-btn、時間格 .time-cell、清單小卡 .mini-appt/.nt/.pitem——都是 --card + --sh0 */
+.btn,.ibtn.box,button.cal-t{background:var(--card);border:1px solid var(--line2);color:var(--t1);box-shadow:var(--sh0)}
+.btn:hover,.ibtn.box:hover,button.cal-t:hover,.btn[aria-expanded=true]{border-color:var(--brand-line);box-shadow:var(--sh1)}
+.btn:hover,.ibtn.box:hover{transform:translateY(-1px)}
+/* 有新內容:右上角一顆紅色驚嘆號 */
+.btn.new{position:relative}
+.btn.new::after{content:"!";position:absolute;top:calc(-1 * var(--sp-2));right:calc(-1 * var(--sp-2));width:20px;height:20px;border-radius:50%;background:var(--news);color:#fff;font-size:var(--fs-1);font-weight:var(--w2);line-height:20px;text-align:center}
+.btn>.tile{margin-left:calc(-1 * var(--sp-2))}
+.btn[aria-haspopup]>svg.ic:last-child{color:var(--t3)}
+/* 按鈕分級:主要 .primary(實心咖啡白字,一個畫面/彈窗一顆)/ 次要(不加字:白底淡框深字、浮起)/ 安靜 .quiet(沒有底:取消、關閉)/
+   危險 .danger(沒有底紅字,滑過淡紅底)/ 標題 .title(頁面標題那一顆:日期,字大一級)。
+   可點的標籤鈕 .chip 也是白底(選中=很淡的主色或代表色底+同色框+粗字);不能點的資訊色標籤 .tag 才用粉彩淡底——兩種不要混 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);height:var(--ctl);padding:0 var(--sp-4);border-radius:var(--r-2);font-size:var(--fs-2);font-weight:var(--w2);white-space:nowrap;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s,box-shadow .15s,transform .12s}
+.btn:active{transform:translateY(1px)}
+.btn svg.ic{width:18px;height:18px;margin:0 -2px}
+.btn.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--brand) 88%,#fff),var(--brand));border-color:var(--brand);color:#fff;box-shadow:var(--sh3)}
+.btn.primary:hover{background:var(--brand-d);border-color:var(--brand-d)}
+.btn.quiet,.btn.danger{box-shadow:none}
+.btn.quiet:hover,.btn.danger:hover{box-shadow:none;transform:none}
+.btn.quiet{border-color:transparent;background:none;color:var(--t2);font-weight:var(--w1)}
+.btn.quiet:hover{border-color:transparent;background:var(--soft);color:var(--t1)}
+.btn.danger{border-color:transparent;background:none;color:var(--danger)}
+.btn.danger:hover{background:var(--danger-bg);border-color:var(--danger-line)}
+.btn.s{height:var(--ctl-s);padding:0 var(--sp-3);border-radius:var(--r-1)}
+.btn.s svg.ic{width:16px;height:16px}
+.btn.l{height:var(--ctl-l);padding:0 var(--sp-6);font-size:var(--fs-3);border-radius:var(--r-2)}
+.btn.block{display:flex;width:100%}
+.btn.title{gap:var(--sp-2);color:var(--t1);font-size:var(--fs-4);font-weight:var(--w3);letter-spacing:.02em}   /* 頁面標題鈕:日期 農曆 ▾,整顆可點;是頂端那一列的視覺重心 */
+.btn.title small{margin-left:var(--sp-2);font-size:var(--fs-2);font-weight:var(--w1);color:var(--t2);letter-spacing:0}
+.btn.title small.hot{color:var(--sun)}
+.btn.title>svg.ic{width:16px;height:16px;color:var(--t2)}
+.btn:disabled{opacity:.55;cursor:default}
+/* 只有圖示的按鈕(要加 title 說明) */
+.ibtn{position:relative;display:inline-grid;place-items:center;flex:none;width:var(--ctl);height:var(--ctl);padding:0;border:1px solid transparent;border-radius:var(--r-2);background:none;color:var(--t2);cursor:pointer}   /* 圖示鈕:平常沒有底(✕、小箭頭);加 .box=淡底方鈕(工具列上的) */
+.ibtn:hover{background:var(--soft);color:var(--t1)}
+.ibtn.s{width:var(--ctl-s);height:var(--ctl-s);border-radius:var(--r-1)}
+.ibtn.s svg.ic{width:16px;height:16px}
+.linkbtn{padding:0;border:0;background:none;color:var(--brand-d);font-weight:var(--w2);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.linkbtn:hover{color:var(--t1)}
+/* 分段切換:整組=一顆白底淡框的鈕(跟次要按鈕同一家,一樣浮起),選中的那格=跟標籤鈕選中同一組顏色(很淡的主色底+深主色粗體字) */
+.seg{display:inline-flex;flex:none;padding:var(--sp-1);gap:var(--sp-0);border-radius:var(--r-2);background:var(--card);box-shadow:inset 0 0 0 1px var(--line2),var(--sh0)}   /* 框畫在裡面,整組高度才跟其他鈕一樣 */
+.seg button{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-1);height:calc(var(--ctl) - 2 * var(--sp-1));min-width:48px;padding:0 var(--sp-3);border:0;border-radius:var(--r-1);background:none;color:var(--t2);cursor:pointer}
+.seg button:hover{background:var(--faint);color:var(--t1)}
+.seg button.on{background:var(--soft);color:var(--brand-d);font-weight:var(--w2)}
+
+/* ── 4 標籤鈕(幾選一/可複選)與小籤(只是標示,不能點) ── */
+.chips{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.chip{display:inline-flex;align-items:center;justify-content:center;gap:var(--sp-2);height:var(--ctl-s);padding:0 var(--sp-3);border:1px solid var(--line2);min-width:var(--ctl-s);border-radius:var(--r-9);background:var(--card);box-shadow:var(--sh0);color:var(--t2);font-size:var(--fs-2);white-space:nowrap;cursor:pointer;transition:background .12s,border-color .12s}
+.chip:hover{border-color:var(--brand-line);background:var(--faint)}
+.chip.on{background:var(--soft);border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand);color:var(--brand-d);font-weight:var(--w2)}
+.chips.col{flex-flow:column nowrap;gap:var(--sp-1)}                       /* 直立的一排(當日預約框旁邊的時長) */
+.chips.even{display:grid;grid-auto-flow:column;grid-auto-columns:1fr}
+.chip .dot{width:9px;height:9px}
+/* 有代表色的標籤鈕(治療師;「全部/不指定」用品牌咖啡當代表色):沒選=白底+代表色圓點;選中=很淡的代表色底+代表色框(全系統同一種,沒有變體)。
+   舊瀏覽器不認得 color-mix 就用前一個 background 的淡咖啡底 */
+.chip.hue{color:var(--t1)}                                             /* 有代表色的標籤鈕(治療師):沒選=白底+代表色圓點 */
+.chip.hue .dot{background:var(--c)}
+.chip.hue.on{background:var(--soft);background:color-mix(in srgb,var(--c) var(--tint),var(--card));border-color:var(--c);box-shadow:inset 0 0 0 1px var(--c);color:var(--t1)}   /* 選中=很淡的代表色底+代表色框 */
+.chip small{color:var(--t3);font-weight:var(--w1)}
+.chip[aria-expanded=true] svg.ic{transform:rotate(180deg)}                    /* 點了會在下面展開東西的標籤鈕(自訂時段):展開時箭頭朝上 */
+/* 色標籤(只是標示、不能點;一律用 UI.tag 產生):粉彩淡底+同色系深字、小圓角(跟可以點的圓膠囊標籤鈕分得出來)。
+   沒給語意=咖啡米;每種語意固定一色,只在下面這一行對照 */
+.tag{--k:var(--p-k);--ki:var(--i-k);display:inline-block;flex:none;max-width:100%;height:22px;padding:0 var(--sp-2);border-radius:var(--r-1);background:var(--k);color:var(--ki);font-size:var(--fs-1);font-weight:var(--w2);line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+.tag.t-new,.tag.t-pain,.tag.t-note{--k:var(--p-r);--ki:var(--i-r)} .tag.t-return{--k:var(--p-g);--ki:var(--i-g)} .tag.t-proxy{--k:var(--p-p);--ki:var(--i-p)} .tag.t-event{--k:var(--p-y);--ki:var(--i-y)} .tag.t-swell{--k:var(--p-b);--ki:var(--i-b)}
+.tag.t-note{height:auto;padding:var(--sp-0) var(--sp-2);line-height:1.5;white-space:normal;font-weight:var(--w1)}   /* 備註原文:可以換行 */
+.tag.solid{--k:var(--c);--ki:#fff}                                  /* 幾天前:底色由資料決定 */
+.tag.l{height:var(--ctl-s);padding:0 var(--sp-3);line-height:var(--ctl-s)}                /* 大的:工具列上的統計,跟標籤鈕同高 */
+.tag>b{margin-left:var(--sp-2);font-size:var(--fs-3);font-weight:var(--w3);vertical-align:-1px}   /* 標籤裡的數字 */
+.tag.t-stat{--k:var(--p-k);--ki:var(--i-k);--k:color-mix(in srgb,var(--stat-num,var(--brand)) var(--tint),var(--card));--ki:color-mix(in srgb,var(--stat-num,var(--brand-d)) 80%,#000)}   /* 統計的第一顆(今日/本週/本月):使用者用小圓點挑的顏色只作用在這一顆 */
+html.dark .tag.t-stat{--k:var(--p-k);--ki:var(--i-k)}                  /* 深色模式:挑的淺色太亮,用預設 */
+.tag.off{opacity:.55}
+
+/* ── 5 卡片、清單、提醒框、頭像、圖示方塊 ── */
+.card{background:var(--pan);border:1px solid var(--line2);border-radius:var(--r-3);box-shadow:var(--sh1);padding:var(--sp-4) var(--sp-5);min-width:0}
+.card.tight{padding:var(--sp-3) var(--sp-4)}
+.card.pad0{padding:0;overflow:hidden;background:var(--card)}   /* 內容滿版的卡=白色內容面(大表、月檢視) */
+.card.fill{display:flex;flex-direction:column;height:100%;min-height:0}
+.card-b{flex:1;min-height:0;overflow:auto}
+.card-t{display:flex;align-items:center;gap:var(--sp-2);font-size:var(--fs-3);font-weight:var(--w2);line-height:1.4}
+.card>.card-t{margin-bottom:var(--sp-3)}
+.card>.note{margin-top:var(--sp-3)}
+/* 圖示方塊(只是裝飾;一律用 UI.tile 產生):每個圖示固定三個粉彩色斜切(三色表只在 ui.js 的 TILE),線條=中間那色的深色。
+   大小 s 24(側邊小卡標題)/ 預設 32(卡片標題)/ m 40(頁面標題、登入頁)/ l 56(空白狀態)。不放進按鈕 */
+.tile{--a:var(--p-k);--b:var(--p-o);--d:var(--p-g);display:inline-grid;place-items:center;flex:none;width:var(--ctl-s);height:var(--ctl-s);border-radius:var(--r-1);color:var(--i-o);background:linear-gradient(135deg,var(--a) 0 36%,var(--b) 36% 66%,var(--d) 66%)}
+.tile svg.ic{width:18px;height:18px;vertical-align:0;margin:0}
+.tile.s{width:24px;height:24px}
+.tile.b{width:28px;height:28px}                                    /* 放在浮起鈕裡的那一級 */
+.tile.b svg.ic{width:16px;height:16px;stroke-width:2}
+.tile.s svg.ic{width:14px;height:14px;stroke-width:2}
+.tile.m{width:var(--ctl);height:var(--ctl);border-radius:var(--r-2)}
+.tile.m svg.ic{width:22px;height:22px}
+.ta-o{--a:var(--p-o)}.ta-y{--a:var(--p-y)}.ta-g{--a:var(--p-g)}.ta-c{--a:var(--p-c)}.ta-b{--a:var(--p-b)}.ta-p{--a:var(--p-p)}.ta-r{--a:var(--p-r)}.ta-k{--a:var(--p-k)}
+.tb-o{--b:var(--p-o);color:var(--i-o)}.tb-y{--b:var(--p-y);color:var(--i-y)}.tb-g{--b:var(--p-g);color:var(--i-g)}.tb-c{--b:var(--p-c);color:var(--i-c)}.tb-b{--b:var(--p-b);color:var(--i-b)}.tb-p{--b:var(--p-p);color:var(--i-p)}.tb-r{--b:var(--p-r);color:var(--i-r)}.tb-k{--b:var(--p-k);color:var(--i-k)}
+.td-o{--d:var(--p-o)}.td-y{--d:var(--p-y)}.td-g{--d:var(--p-g)}.td-c{--d:var(--p-c)}.td-b{--d:var(--p-b)}.td-p{--d:var(--p-p)}.td-r{--d:var(--p-r)}.td-k{--d:var(--p-k)}
+.tile.l{width:56px;height:56px;border-radius:var(--r-3)}
+.tile.l svg.ic{width:30px;height:30px}
+/* 圓形頭像:名字第一個字 */
+.face{display:grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;border:2px solid var(--c);background:var(--soft);color:var(--brand-d);font-size:var(--fs-3);font-weight:var(--w2);line-height:1}
+.face.l{width:72px;height:72px;border-width:3px;font-size:var(--fs-5)}
+.face.s{width:28px;height:28px;font-size:var(--fs-1)}
+.face::before{content:attr(data-ch)}
+/* 提醒框 */
+.note{display:flex;gap:var(--sp-3);align-items:flex-start;padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-left:5px solid var(--t3);border-radius:var(--r-2);background:var(--card)}
+.note svg.ic{margin-top:1px;color:var(--t3)}
+/* 清單(一列一筆,細線分隔) */
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:var(--sp-3);min-height:48px;padding:var(--sp-2) 0;border-top:1px solid var(--line)}
+.li:first-child{border-top:0}
+.li.off{opacity:.5}
+.li.off .li-main{text-decoration:line-through}
+.li-main{flex:1;min-width:0}
+button.li{width:100%;border-left:0;border-right:0;border-bottom:0;background:none;text-align:left;cursor:pointer}
+button.li:hover{background:var(--faint)}
+.pager{flex:none;display:flex;align-items:center;justify-content:center;gap:var(--sp-3);padding-top:var(--sp-3);color:var(--t3)}
+.li.from-top{align-items:flex-start}                             /* 不叫 top:會撞到上方列的 .top */
+.li.from-top>.tag{min-width:64px;justify-content:center}
+.money{color:var(--brand-d)}
+
+/* ── 6 表單:左標籤、右格子(整張表同一種) ── */
+.rows{display:flex;flex-direction:column;gap:var(--sp-3)}
+.row{display:flex;align-items:flex-start;gap:var(--sp-4)}
+.row>label,.row>.lb{flex:none;width:var(--label);min-height:var(--ctl);display:flex;flex-wrap:wrap;align-items:center;align-content:center;color:var(--t2);font-size:var(--fs-2);line-height:1.3}
+.row>.v{flex:1;min-width:0;min-height:var(--ctl)}
+.row>.v.txt{display:flex;align-items:center;flex-wrap:wrap;gap:var(--sp-2)}
+.row>.v.txt.pre{white-space:pre-wrap}
+.row .req{color:var(--danger);margin-left:2px;font-style:normal}
+.row .hint,.hint{display:block;margin-top:var(--sp-1);font-size:var(--fs-1);color:var(--t3)}
+.rows.short{--label:48px}                                    /* 標籤只有兩個字的表(篩選、排班) */
+.rows.wide{--label:120px}                                       /* 標籤比較長的表(記事/休診、排班) */
+/* 讀資料用(病人基本資料、紀錄內容):同一種列,加細線 */
+.rows.lined{gap:0}
+.rows.lined>.row{padding:var(--sp-1) 0;border-top:1px solid var(--line)}
+.rows.lined>.row:first-child{border-top:0}
+.rows.dense>.row>label,.rows.dense>.row>.lb{min-height:var(--ctl-s)}
+.rows.dense>.row>.v{min-height:var(--ctl-s)}
+.rows.dense>.row{padding:var(--sp-1) 0}
+.row>.lb.pick{cursor:pointer}
+.rows:not(.short) .row>.v>.chips{padding:var(--sp-1) 0}                           /* 標籤鈕比格子矮 8 點:上下各墊 4,才會跟左邊的標籤對齊 */
+.rows>.note{margin-bottom:var(--sp-1)}
+.row>.v.line{display:flex;align-items:center;gap:var(--sp-3)}
+.row>.v.line>.in{flex:1;min-width:0}
+.row>.v.line>.sub{flex:0 1 auto;max-width:50%}
+/* 格子:輸入、下拉、多行,高度全系統一樣 */
+.in{display:block;width:100%;height:var(--ctl);padding:0 var(--sp-3);border:1px solid var(--line2);border-radius:var(--r-2);background:var(--card);box-shadow:var(--sh0);color:var(--t1);font-size:var(--fs-2);transition:border-color .12s,box-shadow .12s}
+.in:hover{border-color:color-mix(in srgb,var(--line2) 80%,var(--t3))}
+.in:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+select.in{appearance:none;-webkit-appearance:none;padding-right:var(--sp-6);background-image:var(--arrow);background-repeat:no-repeat;background-position:right 14px center;cursor:pointer}
+textarea.in{height:auto;min-height:96px;padding:var(--sp-2) var(--sp-3);line-height:var(--lh);resize:vertical}
+.board-w{position:fixed;z-index:4000;top:calc(var(--top) + var(--sp-4));right:var(--x,var(--sp-5));bottom:var(--sp-5);width:400px;max-width:calc(100vw - 2*var(--sp-5));animation:rise .24s ease-out}   /* 白板:浮在整個系統最上層(彈窗、收據之上),不佔版面 */
+.board-w>.in{height:100%;border:1.5px solid var(--brand);padding:var(--sp-4);border-radius:var(--r-3);box-shadow:var(--sh2);resize:none;cursor:default}   /* 指標用箭頭:打字用的細直線在全白底上看不清楚 */
+.board-w>.in{padding-bottom:calc(var(--ctl-s) + 2 * var(--sp-4))}
+.board-w>.btn{position:absolute;right:var(--sp-4);bottom:var(--sp-4)}
+@media print{.board-w{display:none}}
+.in.bad{border-color:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 14%,transparent)}
+.in:disabled{background:var(--sunk);color:var(--t3);box-shadow:none}
+.rows textarea.in.s{min-height:0;padding:var(--sp-1) var(--sp-3);resize:none}
+/* 展開鈕(時間、治療部位、治療師、代約者)是同一種:高、字(跟表單格子同級)、框、圓角、箭頭都在這一組規則 */
+.strip,.time-btn{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--ctl);padding:var(--sp-1) var(--sp-3);border:1px solid var(--line2);border-radius:var(--r-2);background:var(--card);box-shadow:var(--sh0);color:var(--t1);font-size:var(--fs-2);font-weight:var(--w1);text-align:left;cursor:pointer}
+.strip:hover,.time-btn:hover{border-color:var(--brand-line);background:var(--faint)}
+.strip[aria-expanded=true],.time-btn[aria-expanded=true]{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-ring)}
+.strip b{font-weight:var(--w1);color:var(--t3)}
+.strip>b.grow{min-width:0;overflow-wrap:anywhere;line-height:1.35;font-weight:var(--w1);color:var(--t1)}
+.strip>svg.ic,.time-btn>svg.ic{flex:none;width:16px;height:16px;color:var(--t3)}
+.row>.v.line>.strip{flex:1 1 0;min-width:0}
+.strip>b.grow.muted{color:var(--t3)}
+/* 收起來的幾選一(治療師、代約者):鈕跟「時間」那顆同寬;展開的小表跟治療部位同一種 */
+.pick{display:flex;flex-wrap:wrap;flex:1;min-width:0}
+.pick>.pick-btn{flex:0 1 200px;min-width:0}
+.pick>.pick-btn>.dot[hidden]{display:none}
+.subform{flex:1 1 100%;min-width:0;margin-top:var(--sp-2);padding:var(--sp-3) var(--sp-4);border:1px solid var(--line2);border-radius:var(--r-3);background:var(--faint)}
+.row>.v.line>.subform{margin-top:0}
+.subform>.note{margin-bottom:var(--sp-2)}
+.subform>.loading{padding:var(--sp-4)}
+.subform>.rows{margin-top:var(--sp-2)}
+.sub-h,.sub-f{display:flex;align-items:center;gap:var(--sp-2)}
+.sub-f{margin-top:var(--sp-3)}
+.sub-t{margin:var(--sp-3) 0 var(--sp-1);font-weight:var(--w2);color:var(--t2)}
+/* 日期格:打字 + 月曆鈕,月曆在下面展開 */
+.date-f{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
+.date-f>.in{flex:1 1 0;width:auto;min-width:0}
+.date-pop{flex:1 1 100%}
+/* 左邊標籤本身是按鈕的列(排班:早診 + 點我整段開放) */
+.row>.grp-btn{flex-flow:column nowrap;align-items:flex-start;justify-content:center;padding:0;border:0;background:none;text-align:left;cursor:pointer}
+.grp-btn b{color:var(--t1)}
+.grp-btn small{color:var(--brand-d);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+
+/* ── 7 彈窗:標題左上、✕ 右上、刪除左下紅字、取消在主按鈕左邊、主按鈕右下;浮卡;抽屜 ── */
+.modal-bg{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:var(--sp-5);background:var(--scrim);animation:fade .14s ease-out}
+.modal-bg>.modal{display:flex;flex-direction:column;width:100%;max-width:660px;--mh:calc(100vh - 48px);max-height:var(--mh);background:var(--pan);border-radius:var(--r-3);box-shadow:var(--sh2);animation:rise .24s ease-out}   /* .24s 要跟 ui.js「防連點」的 MOVING 一樣長:彈窗還在滑進來的時候不收同一個位置的第二下 */
+.modal-bg>.modal.s{max-width:440px}
+.modal-bg>.modal.l{max-width:1016px}                              /* 幾張卡橫排的表(預約表三格:基本資料 | 月曆 320 | 當日預約 288) */
+/* 彈窗緊湊級:彈窗裡的格子、內文、間距都比頁面小一級(只換變數,元件規則不另外寫;頁面本體不變) */
+.modal-bg>.modal,.pop,.sheet>.modal-h,.sheet>.modal-f,#rcptHistPanel.sheet{--ctl:36px;--fs-2:13px;--fs-3:15px;--fs-4:18px;--sp-3:8px;--sp-4:12px;--sp-5:16px;--label:80px;font-size:var(--fs-2)}   /* 小浮卡(預約小卡、還有 N 個)、收據面板的標題列與按鈕列、收據紀錄面板整張也算彈窗;收據本體(.rcpt-doc)不在內 */
+/* 靠上的彈窗(cls:'at-top';不叫 top,免得撞到上方列的 .top):貼在上方列下面、水平置中,下面看得到行事曆;預約表、記事表、病人資料用 */
+.modal-bg:has(>.modal.at-top){align-items:start;padding-top:calc(var(--top) + var(--sp-3))}
+.modal-bg>.modal.at-top{--mh:calc(100vh - var(--top) - var(--sp-3) - var(--sp-5))}
+.modal-h{flex:none;display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-3) var(--sp-4) var(--sp-3) var(--sp-5)}
+.modal-h h2{flex:1;min-width:0;font-size:var(--fs-4);font-weight:var(--w3);letter-spacing:.02em}
+.modal-h h2 small{display:block;font-size:var(--fs-2);font-weight:var(--w1);color:var(--t3);letter-spacing:0}
+.modal-b{flex:1;min-height:0;overflow-y:auto;padding:var(--sp-2) var(--sp-5) var(--sp-3)}
+.modal-f{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-3) var(--sp-5);border-top:1px solid var(--line2)}   /* 容器底上的分隔線用 --line2(--line 在咖啡底上太淡) */
+.modal-f .btn.primary{min-width:148px}
+.modal-f .sp{flex:1}
+@keyframes fade{from{opacity:.01}}   /* 不從 0 開始:視窗一開就算「看得到」,考卷才量得到 */
+@keyframes rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* 彈窗的前後順序:一般彈窗 100 < 治療紀錄小視窗 110(從它再開表單時退到 90)< 從小視窗再開的小彈窗 200 < 存好後的確認卡 250(永遠最上面) */
+#trkModal>.modal-bg{z-index:110}
+#trkModal.under>.modal-bg{z-index:90}
+#trkPop>.modal-bg{z-index:200}
+#confirmCard{z-index:250}
+/* 貼在某個東西旁邊的小浮卡(預約小卡、當日清單) */
+.pop{position:absolute;z-index:70;width:320px;max-width:calc(100vw - 24px);padding:var(--sp-4);background:var(--pan);border:1px solid var(--line2);border-top:5px solid var(--c);border-radius:var(--r-3);box-shadow:var(--sh2)}
+.pop-h{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.pop-h b{flex:1;font-size:var(--fs-3);font-weight:var(--w2)}
+.pop-f{display:flex;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--line2)}
+.pop.at{position:fixed;left:var(--x,0);top:var(--y,0);z-index:120}
+.pop-h h2{flex:0 1 auto;min-width:0;font-size:var(--fs-4);font-weight:var(--w3);line-height:32px}
+.no:not(:empty){margin-right:var(--sp-2);color:var(--t3);font-size:var(--fs-3);font-weight:var(--w2);font-variant-numeric:tabular-nums}   /* 名字前面的病歷號 */
+.pop-h .ibtn{margin-left:auto}
+.pop-r{display:flex;align-items:flex-start;gap:var(--sp-2);padding:var(--sp-1) 0;color:var(--t2)}
+.pop-r svg.ic{margin-top:var(--sp-0);color:var(--t3)}
+.pop-r>div{min-width:0}
+.pop-r b{color:var(--t1)}
+.pop-a{display:flex;gap:var(--sp-2);margin-top:var(--sp-2)}
+.pop-a .btn{flex:1}
+.pop.names{display:flex;flex-direction:column;width:300px;max-height:min(72vh,560px)}
+.pop-l{flex:1;min-height:0;overflow-y:auto}
+.pop-i{display:flex;align-items:center;gap:var(--sp-2);width:100%;min-height:var(--ctl-s);padding:var(--sp-0) var(--sp-2);border:0;border-radius:var(--r-1);background:none;text-align:left;cursor:pointer}
+.pop-i:hover{background:var(--soft)}
+.pop-i .tag{margin-left:auto}
+.pop-i time{color:var(--t2)}
+/* 收據、收據紀錄的外框(從右邊滑出來的抽屜);收據本體 .rcpt-doc 由 print-legacy.js 自己管,不要從這裡改 */
+#rcptPanel.sheet,#rcptHistPanel.sheet{background:var(--pan);box-shadow:var(--sh2)}   /* 面板=容器底;標題列、按鈕列跟彈窗同一套 */
+.sheet>.modal-h{border-bottom:1px solid var(--line2)}
+.sheet>#rcptScroll{flex:1 1 auto;min-height:0}
+#rcptPanel.sheet>#rcptScroll,#rcptHistPanel.sheet>#rcptHistBody{padding:var(--sp-4)}
+/* 開收據/收據紀錄時:治療紀錄一格、收據一格,左右對稱地擺在螢幕中間、上緣切齊——只挪位置,寬與內容照舊(治療紀錄 660、收據 680)。依視窗寬分三段:
+   ① ≥1366:並排不重疊,中間縫 16,整組置中;
+   ② 1128–1365:治療紀錄靠左、收據靠右(兩邊各留 --sp-1),中間不夠的部分收據疊在治療紀錄右緣上面(收據在上層);最多疊到治療紀錄寬的 1/3(220);
+   ③ <1128(會疊超過 1/3):照舊是右邊的滿高抽屜(這一段不寫任何東西)。
+   兩個入口同一種樣子:預約小卡開的治療紀錄小視窗(#trkModal)=彈窗靠到左邊;病人頁=右邊那塊治療紀錄(.main>#trkPanel)暫時浮起來當左邊那一格,後面蓋一層跟彈窗一樣的遮罩(點不到後面),收據關掉就回到頁面裡。
+   變數訂在 body(收據紀錄面板自己有緊湊級,在它身上算會變小):--rc-x=兩格離左右邊界多遠(①是置中算出來的,②是 --sp-1)、--rc-top=離上緣(跟彈窗一樣:矮螢幕 12、其他 24);收據高=視窗高減上下各一個 --rc-top */
+@media(min-width:1128px){
+  body{--rc-x:max(var(--sp-1),calc((100% - 660px - var(--sp-4) - 680px)/2));--rc-top:var(--sp-5)}
+  body:has(>#rcptPanel,>#rcptHistPanel)>#trkModal>.modal-bg{place-items:start;padding-left:var(--rc-x);padding-right:0}
+  body:has(>#rcptPanel,>#rcptHistPanel):not(:has(>#trkModal)):has(.main>#trkPanel)::before{content:"";position:fixed;inset:0;z-index:2980;background:var(--scrim)}
+  body:has(>#rcptPanel,>#rcptHistPanel):not(:has(>#trkModal)) .main>#trkPanel{position:fixed;z-index:2990;top:var(--rc-top);left:var(--rc-x);width:660px;max-height:calc(100vh - 2*var(--rc-top));overflow-y:auto;padding:var(--sp-4);border-radius:var(--r-3);background:var(--pan);box-shadow:var(--sh2)}
+  body>:is(#rcptPanel,#rcptHistPanel).sheet{top:var(--rc-top);left:auto;right:var(--rc-x);height:calc(100vh - 2*var(--rc-top));border-radius:var(--r-3)}   /* 只給圓角、不裁切(裁切會讓紙張上的標誌圖重新取樣,跟原本差幾個點);標題列、按鈕列沒有自己的底色,角不會露出來 */
+}
+@media(min-width:1128px) and (max-height:800px){ body{--rc-top:var(--sp-3)} }   /* 矮螢幕彈窗離上緣 12,收據跟著 */
+
+/* ── 8 月曆(全系統選日期都用這一個;.mini 是側邊的小月曆) ── */
+.cal{display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:var(--r-3);padding:var(--sp-3);background:var(--pan);user-select:none}   /* 月曆卡=容器底;日期區 .cal-g=一塊白色內容面(不是一顆顆白磚) */
+.cal-h{display:flex;align-items:center;gap:var(--sp-1);margin-bottom:var(--sp-2)}
+.cal-h b{flex:1;text-align:center;font-size:var(--fs-3);font-weight:var(--w2)}
+/* 標題可以點(選年月):點了格子區原地換成月份格、年份格 */
+.cal-t{flex:1;display:flex;align-items:center;justify-content:center;gap:var(--sp-1);min-width:0;height:var(--ctl-s);padding:0 var(--sp-2);border:0;border-radius:var(--r-1);background:none;color:var(--t1);font-family:inherit}
+button.cal-t{cursor:pointer}
+.cal-t>b{flex:none}
+.cal-t>svg.ic{color:var(--t3)}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:var(--sp-0);padding:var(--sp-1);border-radius:var(--r-2);background:var(--card);flex:none;margin-bottom:auto}   /* margin-bottom:auto=月曆卡被撐高時,頁尾貼在卡片最下面 */
+.cal-g.big{grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:var(--sp-2);height:var(--cal-gh)}
+.cal-g.big>.cal-d{height:auto;min-height:var(--ctl-s)}
+.cal-w{height:28px;display:grid;place-items:center;font-size:var(--fs-1);color:var(--t3)}
+.cal-d{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:var(--ctl);padding:0;border:0;border-radius:var(--r-2);background:none;color:var(--t1);font-size:var(--fs-2);cursor:pointer}
+.cal-d small{font-size:var(--fs-1);color:var(--t3);line-height:1.1;transform:scale(.92)}
+.cal-d:hover{background:var(--soft)}
+.cal-d.sun{color:var(--sun)}
+.cal-d.hot small{color:var(--sun)}
+.cal-d.out{visibility:hidden}
+.cal-d.off{color:var(--ph);cursor:default}
+.cal-d.off:hover{background:none}
+.cal-d.today{box-shadow:inset 0 0 0 1.5px var(--brand-line);font-weight:var(--w2)}
+.cal-d.on,.cal-d.on:hover{background:var(--brand);color:#fff;font-weight:var(--w2);box-shadow:var(--sh3)}
+.cal-d.on small{color:rgba(255,255,255,.85)}
+.cal-d i{position:absolute;right:6px;top:6px;width:5px;height:5px;border-radius:50%;background:var(--brand-l)}
+.cal-d.on i{background:#fff}
+.cal-f{display:flex;justify-content:space-between;align-items:center;margin-top:var(--sp-2);padding-top:var(--sp-2);border-top:1px solid var(--line2)}
+.cal.mini{border:0;padding:0;background:none}
+/* 彈窗裡的月曆:不套緊湊級,再放大一級——格高 40、數字 16、農曆 13;多格彈窗裡自成一格的那張(預約表、記事表)另外固定留六週的高度,換月時卡片不會跳。只放大日期那一塊(.cal-g);標題列、頁尾與裡面的鈕照彈窗的緊湊級 */
+.modal-bg .cal-g{--ctl:40px;--fs-2:16px;--fs-1:13px}   /* 彈窗裡的月曆只有這一種大小(預約表、記事表、選擇日期、下次見面、生日/初診日期) */
+.pane.bare>.cal .cal-g:not(.big){grid-template-rows:28px repeat(6,var(--ctl))}
+.cal.mini .cal-t{flex:none;margin-right:auto}
+.cal.mini .cal-d small{display:none}
+.cal.mini .cal-d i{right:3px;top:3px;width:4px;height:4px}
+.cal.mini .cal-w{height:24px}
+.cal-d.wk:not(.on){background:var(--soft)}
+
+/* ── 9 時間:一列(時間鈕 + 幾分鐘),點開是早診/下午診/晚診的方格 ── */
+.time{position:relative}
+.time-line{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.time-btn{justify-content:space-between;flex:1 1 160px;max-width:200px;white-space:nowrap}
+/* 選時間的面板全系統只有這一種:很淡的底(--faint)+細框,跟展開的小表 .subform 同一套;裡面是分組名+白色時間格 */
+.time-pop,.time-raw{margin-top:var(--sp-2);padding:var(--sp-4);border:1px solid var(--line2);border-radius:var(--r-3);background:var(--faint)}   /* 直接在那一列下面展開,不蓋住別的欄位 */
+.row>.v .time-pop,.row>.v .time-raw{margin-left:calc(-1 * (var(--label) + var(--sp-4)))}   /* 展開的時間格用整列的寬度(連左邊標籤那一段),格子才不會擠 */
+.time-grid{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-2) var(--sp-3);align-items:center}
+.time-grp{color:var(--t2);font-weight:var(--w2);white-space:nowrap}
+.time-cells{display:grid;grid-template-columns:repeat(5,1fr);gap:var(--sp-2)}
+/* 時間格(選時間、排班、下次見面共用一種):白格細框;選中=淡咖啡底+咖啡框+粗字(跟選中的標籤鈕同一種選中) */
+.time-cell{height:var(--ctl-s);white-space:nowrap;padding:0;border:0;border-radius:var(--r-1);background:var(--card);color:var(--t1);font-size:var(--fs-2);font-weight:var(--w1);box-shadow:inset 0 0 0 1px var(--line2),var(--sh0);cursor:pointer}
+.time-cell:hover{background:var(--soft);box-shadow:inset 0 0 0 1px var(--brand-line)}
+.time-cell.taken{color:var(--t3);background:var(--sunk)}
+.time-cell.on,.time-cell.on:hover{background:var(--soft);color:var(--brand-d);font-weight:var(--w2);box-shadow:inset 0 0 0 2px var(--brand)}
+.time-foot{display:flex;justify-content:space-between;align-items:center;margin-top:var(--sp-3);color:var(--t3);font-size:var(--fs-1)}
+.time-other{padding:0;border:0;background:none;color:var(--brand-d);font-size:var(--fs-2);font-weight:var(--w2);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* 同一種面板的其他用法:自訂時段、下次見面時間(一塊全部的時間);其他時間(左開始右結束,各自可捲,打開時自己捲到選中的那格) */
+.time-raw{display:grid;grid-template-columns:auto 1fr;gap:var(--sp-2) var(--sp-3);align-items:center}
+.stackv>.time-raw{margin-top:0}
+.time-raw>.time-cells{grid-column:1 / -1}
+.time>.time-raw{grid-template-columns:auto 1fr auto 1fr}
+.time-raw>input.time-cell,.time-raw>input.time-cell.on{width:100%;height:var(--ctl);pointer-events:none;background:var(--card);color:var(--t1);font-weight:var(--w2);box-shadow:inset 0 0 0 1px var(--line2)}   /* 只是顯示現在選的開始/結束 */
+.time-cells.any{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:var(--sp-1)}   /* 一列幾格跟著寬度排,每格至少放得下「13:00」 */
+.time>.time-raw>.time-cells.any{grid-row:2;grid-column:1 / 3;min-width:0;max-height:196px;overflow-y:auto;padding:var(--sp-0);align-self:start}
+.time>.time-raw>.time-cells.any~.time-cells.any{grid-column:3 / 5}
+
+/* ── 10 提示訊息(全系統同一個位置、同一個樣子)、空白狀態、載入中 ── */
+/* 提示:全系統只有這一個,成功、失敗、沒填都在同一個位置、同一個樣子 */
+.toast{position:fixed;left:50%;bottom:var(--sp-6);z-index:500;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));padding:var(--sp-3) var(--sp-5);border-radius:var(--r-2);background:var(--toast);color:#fff;font-size:var(--fs-2);font-weight:var(--w2);box-shadow:var(--sh2);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s,visibility 0s .15s}
+.toast.show{opacity:1;visibility:visible;transition:opacity .12s}
+/* 預約存好的確認(看這一天/關閉)不是提示條:是螢幕中間的確認卡=一張 s 號彈窗(UI.confirmCard),樣子全部沿用彈窗那一組 */
+.appt-block.flash{animation:flash .45s ease-in-out 2;z-index:5}
+@keyframes flash{50%{opacity:.25;box-shadow:0 0 0 4px var(--brand-ring)}}
+.empty{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-6) var(--sp-5);text-align:center;color:var(--t2)}
+.empty b{font-size:var(--fs-3);font-weight:var(--w2);color:var(--t1)}
+.empty .btn{margin-top:var(--sp-2)}
+.loading{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-3);padding:var(--sp-6);color:var(--t3)}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:spin .9s linear infinite}
+
+/* ── 11 行事曆(日/週) ── */
+/* 日/週:左邊鐘點、右邊欄;格線是背景畫的,色塊用變數定位(--top --h --l --w,由 UI.vars 給) */
+.tgrid{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:start;position:relative;padding:var(--sp-3) var(--sp-4) var(--sp-4) 0}
+.tgrid.week{grid-template-columns:64px repeat(7,minmax(0,1fr))}
+.tg-hours{display:flex;flex-direction:column}
+.tg-hours span{height:calc(var(--slot)*2);padding-right:var(--sp-2);text-align:right;white-space:nowrap;font-size:var(--fs-1);color:var(--t3);line-height:1;transform:translateY(-6px)}
+.tg-hours span.end{height:0}                                         /* 最底下那條線的鐘點(24:00) */
+.tg-col{position:relative;height:calc(var(--slot)*var(--n));user-select:none;border-left:1px solid var(--line);background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(var(--grid) 1px,transparent 1px);background-size:100% calc(var(--slot)*2),100% var(--slot)}
+.tg-col.today{background-color:var(--faint)}
+/* 預約色塊:實心治療師代表色、白字 */
+.ev{position:absolute;top:calc(var(--top) + 1px);height:calc(var(--h) - 2px);left:calc(var(--l) + .4%);width:calc(var(--w) - 1.2%);z-index:calc(var(--ev-z) + var(--z,0));display:flex;flex-flow:row wrap;align-items:flex-start;align-content:flex-start;gap:0 var(--sp-2);padding:0 var(--sp-2);border:0;border-radius:var(--r-1);background:var(--c);color:#fff;font-size:var(--fs-2);line-height:20px;text-align:left;white-space:nowrap;overflow:hidden;cursor:grab;container-type:size;box-shadow:0 0 0 1.5px var(--card);transition:filter .12s}   /* 上下各縮 1 點;左右照原本後台的比例(左 .4%、右留 .8%,右邊那條縫點得到空白);同時段多位=交疊堆層:--z 是第幾欄,後面的欄疊在上面 */
+.ev:hover{filter:brightness(1.06)}
+.ev:active{cursor:grabbing}
+.ev::before{content:"";flex:0 0 100%;height:calc((var(--slot) - 22px)/2)}      /* 第一行對齊那一格的中間 */
+.ev.one{flex-wrap:nowrap;align-items:center}                                   /* 只佔一格(30 分)的:全部排成一行 */
+.ev.one::before{display:none}
+.ev.lift{z-index:var(--ev-top);box-shadow:0 0 0 1.5px var(--card),var(--sh2)}
+.ev b{font-weight:var(--w2)}
+.ev .ev-th{flex:none;opacity:.85;font-weight:var(--w2)}
+.ev .ev-tag{flex:none;align-self:center;height:18px;padding:0 var(--sp-2);border-radius:var(--r-9);background:rgba(255,255,255,.28);font-size:var(--fs-1);font-weight:var(--w2);font-style:normal;line-height:18px}
+.ev-n{display:flex;align-items:center;gap:var(--sp-1);min-width:0;max-width:100%;flex:0 1 auto}
+.ev-n b,.ev-t,.ev-p{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev-n i,.mev i{font-style:normal}
+.ev-t{flex:none;opacity:.85;font-size:var(--fs-1)}
+.ev-p{flex:0 1 auto;font-size:var(--fs-1);opacity:.85}
+.ev.dark{color:var(--t1)}                                  /* 代表色太淺時改深字,由畫面檔判斷後加 */
+.ev.memo{background:var(--card);color:var(--t1);box-shadow:inset 0 0 0 1.5px var(--c),inset 5px 0 0 var(--c)}     /* 記事:不擋預約 */
+.ev.rest{background:var(--leave-bg);color:#fff}   /* 休診 */
+.ev.drag{opacity:.5}
+.ev-ghost{position:absolute;top:var(--top);height:var(--h);left:0;right:0;z-index:26;border:2px dashed var(--brand);border-radius:var(--r-1);background:var(--brand-ring);pointer-events:none}
+.now{position:absolute;left:0;right:0;top:var(--top);z-index:25;height:2px;background:var(--danger);pointer-events:none}
+.now::before{content:"";position:absolute;left:-5px;top:-4px;width:10px;height:10px;border-radius:50%;background:var(--danger)}
+.tgrid.week .ev{left:calc(var(--l) + .6%);width:calc(var(--w) - 1.3%);gap:0 var(--sp-1);padding:0 var(--sp-1);font-size:var(--fs-1)}       /* 週:欄位窄,字小一級、邊距收一級 */
+.tgrid.week .ev-tag{padding:0 var(--sp-1)}
+.main>.card.fill{overflow:hidden}
+.cal-scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:scroll}
+.tg-off{position:absolute;left:0;right:0;bottom:0;height:var(--slot);background:var(--sunk);cursor:default}   /* 畫得出來但不能約的時段(最後 23:30–24:00) */
+/* 色塊放不下時怎麼收字(照線上原本的後台:電腦上什麼都不藏,放不下就被邊界切掉):代號、姓名、時間一律留著;只佔一格的排成一行,寬度不夠時先讓時間變「…」再輪到姓名;矮到放不下第二行的不顯示部位。不可以再加「只留姓」「收代號」「藏時間」這類規則 */
+.ev.one .ev-n{flex-shrink:0}
+.ev.one .ev-t{flex:0 1 auto}
+@container (max-height:36px){.ev-p{display:none}}
+.evts{flex:none;display:flex;flex-wrap:wrap;gap:var(--sp-2);padding:var(--sp-2) var(--sp-4);border-bottom:1px solid var(--line)}
+.evt{display:flex;align-items:center;gap:0 var(--sp-2);min-width:0;max-width:100%;min-height:var(--ctl-s);padding:var(--sp-1) var(--sp-3);border:1px solid var(--line2);border-left:5px solid var(--c);border-radius:var(--r-1);background:var(--card);text-align:left;cursor:pointer}
+.evt:hover{border-color:var(--brand-line);border-left-color:var(--c)}
+.evt.rest,.evt.rest:hover{border-color:transparent;background:var(--leave-bg);color:#fff}
+.evt b,.evt span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.evt span{font-size:var(--fs-1);color:var(--t2)}
+.wk-head{flex:none;display:grid;grid-template-columns:64px repeat(7,minmax(0,1fr)) var(--sbw,0px);padding-right:var(--sp-4);border-bottom:1px solid var(--line)}    /* 最後一小欄=捲軸的寬度,日期才會對齊下面的欄 */
+.tg-day{display:flex;flex-direction:column;gap:var(--sp-1);min-width:0;padding:var(--sp-1);border-left:1px solid var(--line)}
+.tg-day-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 var(--sp-1);font-size:var(--fs-1);color:var(--t3)}
+.tg-day-h b{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;font-size:var(--fs-3);color:var(--t1)}
+.tg-day.sun .tg-day-h b{color:var(--sun)}
+.tg-day.today .tg-day-h b{background:var(--brand);color:#fff}
+.tg-day .hot{color:var(--sun)}
+.tg-day .evt{flex-direction:column;align-items:stretch;min-height:0;padding:var(--sp-0) var(--sp-2);border-left-width:4px;font-size:var(--fs-1);line-height:1.4}
+.tg-day .evt b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}   /* 週表頭欄位窄:休診/記事的字最多排兩行,再長才「…」(滑鼠移上去有全文) */
+.drag-ghost{position:fixed;left:var(--x,-999px);top:var(--y,0px);z-index:200;padding:var(--sp-1) var(--sp-3);border-radius:var(--r-1);background:var(--c);color:#fff;font-weight:var(--w2);white-space:nowrap;box-shadow:var(--sh2);pointer-events:none}
+.drag-ghost.dark{color:var(--t1)}
+
+/* ── 12 行事曆(月) ── */
+.mcal{display:flex;flex-direction:column}
+.mgrid-w{position:sticky;top:0;z-index:2;flex:none;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));padding:var(--sp-2) 0;border-bottom:1px solid var(--line);background:var(--card);font-size:var(--fs-1);color:var(--t3);text-align:center}
+.mgrid{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:minmax(108px,1fr)}
+.mcell{container-type:size;position:relative;display:flex;flex-direction:column;gap:var(--sp-0);min-width:0;min-height:0;padding:var(--sp-1);border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer}
+.mcell:nth-child(7n){border-right:0}
+.mcell:nth-last-child(-n+7){border-bottom:0}
+.mcell:hover,.mcell.today{background:var(--faint)}
+.mcell.out{background:var(--sunk);color:var(--ph);cursor:default}
+.mcell-d{flex:none;display:flex;align-items:center;gap:var(--sp-1);height:22px;white-space:nowrap;overflow:hidden}
+.mcell-d b{display:grid;place-items:center;min-width:22px;height:22px;border-radius:50%;font-weight:var(--w2)}
+.mcell.today .mcell-d b{background:var(--brand);color:#fff}
+.mcell.sun .mcell-d b{color:var(--sun)}
+.mcell.today.sun .mcell-d b{color:#fff}
+.mcell-d small{font-size:var(--fs-1);color:var(--t3)}
+.mcell-d small.hot{color:var(--sun)}
+.mev{flex:none;display:flex;align-items:center;gap:var(--sp-1);width:100%;height:18px;padding:0 var(--sp-1);border:0;border-radius:var(--r-0);background:var(--c);color:#fff;font-size:var(--fs-1);font-weight:var(--w2);line-height:18px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.mev b{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mev i,.mev span{flex:none}
+.mev i:not(.ev-tag),.mev span{opacity:.85;font-weight:var(--w1)}
+.mev .ev-tag{padding:0 var(--sp-1);border-radius:var(--r-9);background:rgba(255,255,255,.28)}
+.mev.dark{color:var(--t1)}
+.mev.memo{padding-left:var(--sp-2);background:var(--card);color:var(--t1);box-shadow:inset 0 0 0 1px var(--line2),inset 4px 0 0 var(--c)}
+.mev.rest{padding-left:var(--sp-2);background:var(--leave-bg);color:#fff}
+/* 休診/記事那一條:自己一行(好幾條就平分這一行),不佔預約的三筆;格子矮到放不下「一條+三筆+還有 N 個」(格高 <132)時,縮到日期那一行的右邊 */
+.mlv{flex:none;display:flex;gap:var(--sp-0);min-width:0}
+.mlv>.mev{flex:1 1 0;width:auto;min-width:0}
+@container (max-height:131px) and (min-width:100px){.mlv{position:absolute;top:var(--sp-1);right:var(--sp-1);left:64px;height:22px;align-items:center}}   /* 格子很窄(手機)就不縮上去,照樣自己一行 */
+.mmore{flex:none;align-self:flex-start;height:18px;padding:0 var(--sp-1);border:0;background:none;color:var(--t2);font-size:var(--fs-1);line-height:18px;text-align:left;cursor:pointer}
+.mmore:hover{color:var(--brand-d);text-decoration:underline}
+
+/* ── 13 行事曆側邊:小日曆、今日備註、今日預約 ── */
+#calGrid>.side>.card{flex:none}
+/* 螢幕不夠高時:今日備註、今日預約各自在卡片裡捲,兩張卡的標題都一直看得到(備註再多也不會把今日預約擠出畫面) */
+#calGrid>.side>.card.side-notes{flex:0 3 auto;min-height:136px;display:flex;flex-direction:column}
+#calGrid>.side>#day-sidebar{flex:0 1 auto;min-height:48px;display:flex;flex-direction:column}
+.side-notes>.list,#day-sidebar>.side-list{min-height:0;overflow-y:auto;gap:var(--sp-2);padding:var(--sp-1)}   /* 留一點邊:小卡的陰影才不會被捲動區切掉 */
+.side-notes>.side-t,#day-sidebar>.side-t{flex:none}
+.mini-appt{display:flex;align-items:center;gap:var(--sp-3);width:100%;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line2);border-left:5px solid var(--c);border-radius:var(--r-2);background:var(--card);box-shadow:var(--sh0);text-align:left;cursor:pointer}
+.mini-appt:hover{border-color:var(--brand-line);border-left-color:var(--c);box-shadow:var(--sh1)}
+.mini-appt time{flex:none;font-weight:var(--w2)}
+.mini-appt .grow b{display:block;font-weight:var(--w2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-appt .grow.wrap b{white-space:normal}                          /* 休診那種一整句的:放不下就換行 */
+.mini-appt .grow small{display:block;font-size:var(--fs-1);color:var(--t3)}
+.side-t{display:flex;align-items:center;gap:var(--sp-2);font-weight:var(--w2);margin-bottom:var(--sp-2)}
+.side-t small{margin-left:auto;font-weight:var(--w1);color:var(--t3)}
+.side .side-t{margin-bottom:var(--sp-1)}
+.side .side-t .small{font-weight:var(--w1)}
+.nt{display:block;flex:none;width:100%;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line2);border-radius:var(--r-2);background:var(--card);box-shadow:var(--sh0);text-align:left;cursor:pointer}   /* 一則=一張白色小卡,跟今日預約的每一筆同一種 */
+.nt:hover{border-color:var(--brand-line);box-shadow:var(--sh1)}
+.nt time{color:var(--t2)}
+.side-list{display:flex;flex-direction:column;gap:var(--sp-2);padding-top:var(--sp-1)}
+.mini-appt.g{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 var(--sp-2);padding:var(--sp-2)}
+.mini-appt.g>small,.mini-appt.g>.tag.t-note{grid-column:2 / -1;justify-self:start}
+.mini-appt.g>small{color:var(--t3)}
+.nm{display:flex;gap:var(--sp-1);min-width:0}
+.nm i{flex:none;font-style:normal;color:var(--t3)}
+.nm b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ── 14 預約表:基本資料|月曆|當日預約 三格並排(一打開就在) ── */
+/* 多格的彈窗(UI.modalHtml 的 bodyCls:'panes p2|p3|half')沒有外殼:每格一張容器底的卡,直接浮在變暗的頁面上,卡之間看得到後面。
+   標題列與按鈕列併進第一格:那一格的卡用 ::before 畫(跨標題、欄位、按鈕三列)。各格上緣切齊、下緣各自跟內容走(不硬拉成等高);
+   只有 .pane.hold(當日預約)例外:它不撐高度、跟第一格等高。放不下螢幕時只有第一格的欄位那段捲。單格的彈窗本來就是一張卡,不用這組 */
+.modal-bg>.modal:has(>.panes){display:grid;gap:0 var(--sp-4);grid-template-rows:auto auto auto minmax(0,1fr);align-items:start;isolation:isolate;background:none;box-shadow:none}   /* 第 1–3 列=第一格的標題/欄位/按鈕;第 4 列=別格比第一格高出來的部分。各格上緣切齊、高度各自跟內容走 */
+.modal:has(>.panes.p2){grid-template-columns:minmax(0,1fr) 320px}
+.modal:has(>.panes.p3){grid-template-columns:minmax(0,1fr) 320px 288px}
+.modal:has(>.panes.half){grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.modal:has(>.panes)::before{content:"";grid-column:1;grid-row:1 / 4;z-index:-1;align-self:stretch;border-radius:var(--r-3);background:var(--pan);box-shadow:var(--sh2)}
+.modal:has(>.panes)>.modal-h{grid-column:1;grid-row:1}
+.modal:has(>.panes)>.modal-f{grid-column:1;grid-row:3}
+.modal-b.panes{display:contents}
+.pane{min-width:0;min-height:0;max-height:var(--mh);overflow-y:auto;grid-row:1 / 5;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-3);background:var(--pan);box-shadow:var(--sh2)}
+.pane:first-child{grid-column:1;grid-row:2;align-self:stretch;max-height:none;padding:0 var(--sp-5) var(--sp-3);border-radius:0;background:none;box-shadow:none}   /* 第一格:卡由上面的 ::before 畫 */
+.pane.bare{display:flex;flex-direction:column;padding:0;background:none;overflow:visible}    /* 裡面的元件自己就是一張卡(月曆、當日預約) */
+.pane.hold{position:relative;grid-row:1 / 4;align-self:stretch;min-height:240px}   /* 這張不撐高度、跟第一格等高:第一格多高就給裡面多高(當日預約) */
+.pane.hold>.tl{position:absolute;inset:0}
+.tl{flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:var(--r-3);background:var(--pan);overflow:hidden}
+.tl-h{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-4);border-bottom:1px solid var(--line2)}
+.tl-h b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-scroll{flex:1;min-height:64px;background:var(--card);overflow-y:auto;padding:var(--sp-3) var(--sp-2) var(--sp-2) 0}
+.tl-body{position:relative;cursor:pointer;user-select:none}
+.tl-row{position:relative;height:var(--tl-h);margin-left:56px;border-top:1px solid var(--grid)}
+.tl-row.hour{border-top-color:var(--line2)}
+.tl-row.off{background:var(--sunk);cursor:default}
+.tl-row time.end{top:auto;bottom:calc(var(--tl-h) / -2)}             /* 最底下那條線的鐘點(24:00) */
+.tl-row time{position:absolute;left:-56px;top:calc(var(--tl-h) / -2);width:48px;line-height:var(--tl-h);text-align:right;font-size:var(--fs-1);color:var(--t3);pointer-events:none}
+.tl-ev,.tl-sel{position:absolute;top:var(--top);height:var(--h);pointer-events:none}
+.tl-ev{left:60px;right:var(--sp-1);padding:0 var(--sp-2);border-radius:var(--r-0);background:var(--c);color:var(--fg,#fff);font-size:var(--fs-1);font-weight:var(--w2);line-height:var(--tl-h);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 0 0 1px var(--card)}
+.tl-sel{left:56px;right:0;border:2px dashed var(--brand);border-radius:var(--r-0);background:var(--brand-ring);z-index:3}
+.tl-dur{position:absolute;left:calc(100% + var(--sp-1));top:var(--top)}   /* 時長小標籤:貼在當日預約卡片外面的右邊(位置由 view-appt.js 的 _tlDurAt 給) */
+.tl.gone+.tl-dur{display:none}
+.tl-f{flex:none;display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);border-top:1px solid var(--line2);font-size:var(--fs-1);color:var(--t3)}
+.tl-f span{flex:1}
+/* 治療部位小表、記事/休診的日期範圍 */
+.parts{display:grid;grid-template-columns:repeat(auto-fill,minmax(176px,1fr));gap:var(--sp-1) var(--sp-5)}
+.part{display:flex;align-items:center;gap:var(--sp-1);min-height:var(--ctl)}
+.part>span{flex:1;min-width:0}
+.ev-range{display:flex;flex-direction:column;gap:var(--sp-0);padding:0 var(--sp-1)}
+
+/* ── 15 病人頁 ── */
+.pt{height:100%}
+.pt>.side{overflow:visible;padding:0}
+.pt-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sp-2)}
+.pt-list>[data-list]{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-1);padding-right:var(--sp-1)}
+.pt-count{flex:none;padding:0 var(--sp-1);font-size:var(--fs-1);color:var(--t3)}
+.pitem{display:flex;align-items:center;flex:none;gap:var(--sp-3);width:100%;padding:var(--sp-2) var(--sp-3);border:1px solid var(--line2);border-left:5px solid var(--line2);border-radius:var(--r-2);background:var(--card);box-shadow:var(--sh0);text-align:left;cursor:pointer}
+.pitem:hover{border-color:var(--brand-line);border-left-color:var(--brand-line)}
+.pitem.on{border-left-color:var(--brand);box-shadow:var(--sh1)}
+.pitem .grow b{display:block;font-weight:var(--w2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem .grow small{display:block;font-size:var(--fs-1);color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pitem>small{flex:none;font-size:var(--fs-1);color:var(--t3)}
+.phead{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap}
+.phead>.face{margin-right:calc(-1 * var(--sp-1))}
+.phead .grow p{margin-top:var(--sp-1);color:var(--t2)}
+.pt-top{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2)}
+.pt-top>small{flex:none}
+.bday::before{content:'生日 '}
+.trk{display:flex;flex-direction:column;gap:var(--sp-4)}
+.trk .phead h2{font-size:var(--fs-5);font-weight:var(--w3);line-height:1.25}
+.trk-kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--sp-3) var(--sp-5)}
+.trk-kv small{display:block;color:var(--t3)}
+.trk-kv b{font-size:var(--fs-3)}
+/* 治療紀錄卡 */
+.rec-h{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;padding-bottom:var(--sp-2)}
+.rec-h b{font-size:var(--fs-3);font-weight:var(--w2)}
+.rec{display:flex;flex-direction:column;gap:var(--sp-2)}
+.rec-i{padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);border-radius:var(--r-2);background:var(--faint)}
+.rec-i .rec-h{padding-bottom:0}
+.rec-i .rec-h b{font-size:var(--fs-2)}
+.rec-i p{margin-top:var(--sp-2);color:var(--t2);white-space:pre-wrap}
+
+/* ── 16 登入 ── */
+.login{min-height:100vh;display:grid;place-items:center;padding:var(--sp-5)}
+.login-box{width:100%;max-width:400px;padding:var(--sp-6);text-align:center;background:var(--pan);border:1px solid var(--line2);border-top:6px solid var(--brand);border-radius:var(--r-3);box-shadow:var(--sh1)}
+.login-box .brand-mark{width:64px;height:64px;margin:0 auto var(--sp-4)}
+.login-box h1{font-size:var(--fs-5);font-weight:var(--w3);letter-spacing:.06em}
+.login-box p{color:var(--t3);margin-bottom:var(--sp-5)}
+.login-box>.line{justify-content:center;gap:var(--sp-3);margin-bottom:var(--sp-5)}
+.login-box .in{height:var(--ctl-l);text-align:center;font-size:var(--fs-3);margin-bottom:var(--sp-3)}
+.login-err{min-height:1.5em;margin-top:var(--sp-3);color:var(--danger)}
+
+/* ── 17 深色模式的個別調整(變數在第 0 節) ── */
+html.dark .btn.primary{color:#fff}
+html.dark .btn.primary:hover{background:var(--brand-l);border-color:var(--brand-l)}
+html.dark .cal-d.on{color:#fff}
+html.dark .ev.dark,html.dark .drag-ghost.dark,html.dark .mev.dark{color:var(--ink)}
+
+/* ── 18 小螢幕與診所電腦(每個寬度只寫一段;先高度,再寬度由寬到窄) ── */
+@media(max-height:800px){
+  :root{--top:56px}
+  .page{padding-top:var(--sp-3);padding-bottom:var(--sp-3)}
+  .modal-bg{padding:var(--sp-3)}
+  .modal-bg>.modal{--mh:calc(100vh - 24px)}   /* 矮螢幕:彈窗可用高度多讓一點。只改 --mh(彈窗與各格的高度上限都讀它);靠上的彈窗有自己的 --mh,不受這行影響 */
+}
+@media(max-width:1439px){
+  .top-in{gap:var(--sp-2)}                   /* 頂端那一列放不下時(多了「白板」):間距、鈕的左右內距一起退一級 */
+  .top-in .btn{padding:0 var(--sp-3)}
+  .top-in .seg button{padding:0 var(--sp-2)}
+}
+@media(max-width:1365px){
+  .brand b{display:none}                     /* 再放不下:收所名的字(只留標誌) */
+}
+@media(max-width:1280px){
+  .btn.title{font-size:var(--fs-3)}          /* 還放不下:日期標題鈕的字退一級 */
+}
+@media(max-width:1100px){
+  .cols{grid-template-columns:240px minmax(0,1fr)}
+  .cols.wide-side{grid-template-columns:300px minmax(0,1fr)}
+}
+@media(max-width:1140px){
+  .tl-dur{left:auto;right:var(--sp-3)}       /* 卡片外面放不下時:時長小標籤收進卡片右緣 */
+}
+@media(max-width:1056px){                    /* 三張卡放不下:欄位一整列,月曆和當日預約並排在下面 */
+  .modal-bg>.modal:has(>.panes.p3){grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto;overflow-y:auto}
+  .modal:has(>.panes.p3)::before,.modal:has(>.panes.p3)>.modal-h,.modal:has(>.panes.p3)>.modal-f,.panes.p3>.pane:first-child{grid-column:1 / -1}
+  .panes.p3>.pane:first-child{overflow:visible}
+  .panes.p3>.pane:not(:first-child){grid-row:4;margin-top:var(--sp-3)}
+}
+@media(max-width:900px){
+  .cols,.cols.wide-side{grid-template-columns:minmax(0,1fr)}
+  #calGrid>.side{display:none}                /* 窄螢幕的行事曆不放小日曆(跟原本一樣) */
+  .cols.no-side>.main{overflow-y:auto}
+  .pt{display:flex;flex-direction:column;height:auto}
+  .pt-list>[data-list]{max-height:42vh}
+  .main.scroll{overflow:visible;margin-right:0}
+  .modal-bg>.modal:has(>.panes),.modal-bg>.modal:has(>.panes.p3){grid-template-columns:minmax(0,1fr);grid-template-rows:none;overflow-y:auto}   /* 多格彈窗改成一格一列直排 */
+  .modal:has(>.panes)::before,.modal:has(>.panes)>.modal-h,.modal:has(>.panes)>.modal-f,.pane:first-child{grid-column:1}
+  .pane{overflow:visible}
+  .pane:not(:first-child),.panes.p3>.pane:not(:first-child){grid-column:1;grid-row:auto;margin-top:var(--sp-3)}
+  .pane.hold{height:280px}
+  .top-in{height:auto;min-height:var(--top);flex-wrap:wrap;padding-top:var(--sp-2);padding-bottom:var(--sp-2)}
+  .top-in .search{order:9;flex:1 1 100%;max-width:none}
+}
+@media(max-width:800px){
+  .top-in,.page{padding-left:var(--sp-3);padding-right:var(--sp-3)}
+  .row{flex-direction:column;align-items:stretch;gap:var(--sp-1)}       /* 表單:標籤在上、格子在下 */
+  .row>label,.row>.lb{width:auto;min-height:0}
+  .row>.v .time-pop,.row>.v .time-raw{margin-left:0}
+  .row>.v.txt{min-height:0}
+  .time-cells{grid-template-columns:repeat(3,1fr)}
+  .stats{flex-wrap:wrap}
+  .tgrid{grid-template-columns:56px minmax(0,1fr);padding-right:var(--sp-1)}       /* 日/週大表:鐘點欄收窄 */
+  .tgrid.week{grid-template-columns:56px repeat(7,minmax(0,1fr))}
+  .wk-head{grid-template-columns:56px repeat(7,minmax(0,1fr)) var(--sbw,0px);padding-right:var(--sp-1)}
+  .tg-hours span{padding-right:var(--sp-1)}
+}
+@media(max-width:640px){
+  .fab{display:grid;place-items:center}       /* 這行與下一行是「新增預約」入口的手機寬寫法;入口目前拿掉了(admin.html 兩顆都 hidden),裝回來時照舊生效 */
+  .top-in .btn.primary{display:none}
+  .mcell{padding:var(--sp-1) var(--sp-0)}     /* 月檢視一格只有四五十點寬:只留名字 */
+  .mcell-d small:not(.hot),.mev>i:not(.ev-tag),.mev>span{display:none}
+  .mev b,.evt b,.evt span{text-overflow:clip}
+  .mmore{padding:0;white-space:nowrap;max-width:100%;overflow:hidden}
+  .tg-day{padding:var(--sp-1) var(--sp-0)}
+  .tg-day .evt{padding:var(--sp-0)}
+  .modal-f .btn.primary{min-width:0}          /* 三顆鈕同一排才放得下 */
+}

@@ -200,6 +200,7 @@ function renderDateLabel(){
   } else {
     txt=`${curDate.getFullYear()} 年 ${curDate.getMonth()+1} 月`;
   }
+  document.getElementById('dateNav').hidden=curView!=='day';
   document.getElementById('dateLabel').innerHTML=`${UI.tile('calendar','b')}<span>${txt}</span><span class="vh">▼</span>${UI.icon('chevD')}`;
 }
 

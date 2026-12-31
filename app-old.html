@@ -2,7 +2,7 @@
 <html lang="zh-Hant" data-clinic="nc">
 <head>
 <meta charset="UTF-8">
-<meta name="build" content="2026-12-30-1">
+<meta name="build" content="2026-12-30-2">
 <script>
 /* 自救:頁面啟動時樣式或程式檔拿不到(剛換版或剛退回)→只清九辰自己的暫存、重抓一次頁面。已經有人在操作就不自動重整 */
 (function(){ var on=true, miss=false, busy=false;
@@ -33,7 +33,7 @@ try{ if(localStorage.getItem('admin_theme')==='dark') document.documentElement.c
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23c08a52'/%3E%3Ctext x='90' y='120' font-size='96' text-anchor='middle' fill='%23fff' font-family='serif'%3E%E4%B9%9D%3C/text%3E%3C/svg%3E">
 <title>治療師後台（九辰＋佐升）</title>
 <!-- 樣子只有這一個檔。顏色、字級、圓角、間距都在它最上面的「變數」那一段 -->
-<link rel="stylesheet" href="old-2026-12-30-1/app-static/style.css?v=36cd98721b">
+<link rel="stylesheet" href="old-2026-12-30-2/app-static/style.css?v=36cd98721b">
 </head>
 <body>
 
@@ -85,17 +85,17 @@ try{ if(localStorage.getItem('admin_theme')==='dark') document.documentElement.c
 <div id="pvBar" class="hidden">預覽模式：不會真的寫入</div>
 
 <!-- 載入順序不能換:先決定畫哪一頁 → 資料庫程式庫 → 預覽層 → 功能層 → 共用元件 → 各個畫面 → 啟動 -->
-<script src="old-2026-12-30-1/app-static/core-early.js?v=98fce031d6"></script>
+<script src="old-2026-12-30-2/app-static/core-early.js?v=98fce031d6"></script>
 <!-- crossorigin：讓 sw.js 存得進這個檔；版本鎖在目前線上實際使用的 2.121.0 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0" crossorigin="anonymous"></script>
-<script src="old-2026-12-30-1/app-static/core.js?v=c45d7edd46"></script>
-<script src="old-2026-12-30-1/app-static/pad.js?v=94024941f7"></script>
-<script src="old-2026-12-30-1/app-static/ui.js?v=cd1cae0938"></script>
-<script src="old-2026-12-30-1/app-static/view-calendar.js?v=87be0764fa"></script>
-<script src="old-2026-12-30-1/app-static/view-sheets.js?v=2fd6328936"></script>
-<script src="old-2026-12-30-1/app-static/view-forms.js?v=b3abf6a028"></script>
-<script src="old-2026-12-30-1/app-static/view-board.js?v=d6dda0d4a3"></script>
-<script src="old-2026-12-30-1/app-static/view-pages.js?v=8dab026758"></script>
-<script src="old-2026-12-30-1/app-static/core-boot.js?v=398f79762b"></script>
+<script src="old-2026-12-30-2/app-static/core.js?v=c45d7edd46"></script>
+<script src="old-2026-12-30-2/app-static/pad.js?v=94024941f7"></script>
+<script src="old-2026-12-30-2/app-static/ui.js?v=cd1cae0938"></script>
+<script src="old-2026-12-30-2/app-static/view-calendar.js?v=87be0764fa"></script>
+<script src="old-2026-12-30-2/app-static/view-sheets.js?v=2fd6328936"></script>
+<script src="old-2026-12-30-2/app-static/view-forms.js?v=b3abf6a028"></script>
+<script src="old-2026-12-30-2/app-static/view-board.js?v=d6dda0d4a3"></script>
+<script src="old-2026-12-30-2/app-static/view-pages.js?v=8dab026758"></script>
+<script src="old-2026-12-30-2/app-static/core-boot.js?v=398f79762b"></script>
 </body>
 </html>

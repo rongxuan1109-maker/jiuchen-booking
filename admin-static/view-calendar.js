@@ -4,11 +4,13 @@
 /* ── 換檢視、換日期 ── */
 function _markView(){ [['btnDay','day'],['btnWeek','week'],['btnMonth','month']].forEach(([id,v])=>{const b=document.getElementById(id);if(b)b.className=curView===v?'on':'';}); }
 function setView(v){ curView=v; _markView(); loadData(); }
-/* 【保留·入口已拿掉】榮軒 2026-12-26:頂端的「‹ 今天 ›」三顆拿掉(換日期改點日期標題或左邊小月曆);裝回來的做法:把 工作區/第5段/已拿掉/上一個今天下一個.html 那段貼回 admin.html 的 #dateLabel 前面,style.css 補回 .datenav 一條(寫在進度.md 第 7 輪)。navigate 照舊可用。其中「今天」2026-12-27 榮軒要回來了:改放在左邊小月曆底下的「回到今天」鈕(叫 goToday);‹ › 兩顆仍是拿掉的 */
+/* 換一段日期(日=一天、週=一週、月=一個月)。入口:預約表上「日/週/月」正下方的「前一天/後一天」(admin.html #dateNav,只有「日」有,榮軒 2026-12-31 定);
+   「回到今天」在左邊小月曆底下(goToday);也可以點頂端日期標題或小月曆 */
 function navigate(dir){
   if(curView==='day')curDate=new Date(curDate.getFullYear(),curDate.getMonth(),curDate.getDate()+dir);
   else if(curView==='week')curDate=new Date(curDate.getFullYear(),curDate.getMonth(),curDate.getDate()+dir*7);
   else curDate=new Date(curDate.getFullYear(),curDate.getMonth()+dir,1);
+  miniCalDate=new Date(curDate.getFullYear(),curDate.getMonth(),1);   // 跨月時左邊小月曆跟著翻
   loadData();
 }
 function goToday(){curDate=new Date();miniCalDate=new Date(curDate.getFullYear(),curDate.getMonth(),1);loadData();}   // 左邊小月曆底下「回到今天」:日/週/月各自回到含今天的那一段,小月曆也翻回本月
@@ -137,10 +139,22 @@ function renderDay(){
   const ds=fmtDate(curDate), chips=_eventChips(ds); let now='';
   if(ds===fmtDate(new Date())){ const n=new Date(), mins=n.getHours()*60+n.getMinutes()-(+TL[0].slice(0,2))*60; if(mins>=0)now=`<div class="now"${UI.vars({top:`calc(var(--slot) * ${(mins/30).toFixed(2)})`})}></div>`; }   // 從時間軸的第一格起算
   document.getElementById('mainContent').innerHTML=`<section class="card pad0 fill" id="day-layout">
-    ${chips?`<div class="evts">${chips}</div>`:''}
+    <div class="evts day">${chips}</div>
     <div class="cal-scroll" id="day-scroll"><div class="tgrid"${_gridVars()}>${_hoursHtml()}${_dayCol(ds,_dayRows(ds),'',now)}</div></div></section>`;
-  scrollCalToFirst('day-scroll');
+  _dnPlace(); scrollCalToFirst('day-scroll');
 }
+/* 前一天/後一天:對齊「日/週/月」的中間。日期字長短會讓日/週/月左右移,所以同一個視窗寬度只對一次,連點時按鈕才不會跑掉。
+   休診/記事的標籤排到它那裡時,塞一格空位讓後面的標籤跳過去(只有第一排會碰到) */
+let _dnW=0,_dnX=0;
+function _dnPlace(){
+  const n=document.getElementById('dateNav'), row=document.querySelector('#day-layout>.evts'); if(!n||n.hidden||!row)return;
+  const g=document.getElementById('calGrid').getBoundingClientRect(), w=n.offsetWidth;
+  if(_dnW!==innerWidth){ const t=document.getElementById('viewToggle').getBoundingClientRect(); _dnW=innerWidth; _dnX=Math.round(Math.max(8,Math.min(t.left+t.width/2-w/2-g.left,g.width-w-16))); n.style.setProperty('--x',_dnX+'px'); }
+  row.querySelectorAll('.gap').forEach(e=>e.remove());
+  const x=n.getBoundingClientRect().left, top=row.firstElementChild&&row.firstElementChild.offsetTop; let end=row.getBoundingClientRect().left+8;
+  for(const e of [...row.children]){ const r=e.getBoundingClientRect(); if(e.offsetTop!==top)break; if(r.right+8>x){ e.insertAdjacentHTML('beforebegin','<i class="gap"'+UI.vars({w:Math.max(0,Math.round(x+w-end-8))+'px'})+'></i>'); break; } end=r.right; }
+}
+window.addEventListener('resize',()=>{ if(curPage==='calendar'&&curView==='day')_dnPlace(); });
 
 /* ── 週檢視 ── */
 function renderWeek(){
